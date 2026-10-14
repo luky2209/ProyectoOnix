@@ -1,0 +1,7 @@
+quiero empezar con un proyecto grande, que nunca hice la verdad. 
+me dedique a estudiar ingenieria en sistemas, entonces tengo conocimientos en python, c, y c#. 
+ahora quiero crear una pagina web de venta de productos, me gustaria que la pagina tenga usuarios como empleados y administradores. ademas, tiene que tener una carga de stock, con precios, carrito, fotos cargadas para cada producto, el administrador puede crear codigo de descuento. si es posible estaria bueno que tenga medios de pago para poder pagar con lo que quiera el cliente. tambien estaria bueno que si el administrador decide, pueda crear porcentajes de descuento para cada producto. busqueda de productos, filtros, por menor precio o por mayor precio, filtro por hombre o mujer o tambien por ofertas.
+tambien estaria bueno que tenga un apartado de contacto, un apartado de reseñas . 
+como es una pagina ejemplo solamente va a tener el apartado productos con todo. y el apartado administrador para crear todo lo que sea necesario. 
+yo tengo creado un sistema que se llama "servicios" hecho con C# que tiene algunas cosas con validaciones y creacion de administradores y registro de algunas cosas. 
+necesito que si o si el sistema sea super seguro, tiene que tener validaciones de todo tipo, y obviamente tiene que ser un sistema seguro por cualquier tipo de hacker. 

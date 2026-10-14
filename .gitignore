@@ -1,0 +1,57 @@
+# ========================
+# .NET / C#
+# ========================
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.userosscache
+*.sln.docstates
+publish/
+artifacts/
+
+# ========================
+# Node / React
+# ========================
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+.eslintcache
+
+# ========================
+# Configuracion y secretos (NUNCA subir)
+# ========================
+appsettings.Development.json
+appsettings.Local.json
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+
+# ========================
+# Datos locales / uploads
+# ========================
+uploads/
+*.log
+logs/
+
+# ========================
+# Instaladores y archivos pesados (no versionar)
+# ========================
+*.exe
+*.msi
+*.zip
+*.iso
+
+# ========================
+# Editor / SO
+# ========================
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
