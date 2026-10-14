@@ -36,7 +36,7 @@ ProyectoPaginaWeb/
 
 - [x] Estructura del repositorio y solución backend
 - [x] Frontend base con Vite + React + TypeScript
-- [ ] Base de datos y migraciones (Fase 1)
+- [x] Modelo de dominio completo y base de datos PostgreSQL con migraciones (Fase 1)
 - [ ] Autenticación y roles (Fase 1)
 - [ ] Catálogo, variantes e imágenes (Fase 2)
 - [ ] Carrito, cupones y checkout simulado (Fase 3)
