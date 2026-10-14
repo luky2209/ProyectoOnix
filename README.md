@@ -10,7 +10,7 @@ proyecto de aprendizaje y portafolio, con foco fuerte en **seguridad**.
 | Backend | ASP.NET Core 9 (C#) + Entity Framework Core + Npgsql |
 | Frontend | React + TypeScript + Vite |
 | Base de datos | PostgreSQL 17 |
-| Estilos | CSS/Tailwind, modo oscuro y claro |
+| Estilos | Tailwind CSS v4, modo oscuro y claro |
 | Pagos | Simulados (tarjeta, transferencia, efectivo, MercadoPago) |
 | Captcha | Cloudflare Turnstile (con modo offline) |
 | Mails (dev) | smtp4dev |
@@ -37,10 +37,36 @@ ProyectoPaginaWeb/
 - [x] Estructura del repositorio y solución backend
 - [x] Frontend base con Vite + React + TypeScript
 - [x] Modelo de dominio completo y base de datos PostgreSQL con migraciones (Fase 1)
-- [ ] Autenticación y roles (Fase 1)
-- [ ] Catálogo, variantes e imágenes (Fase 2)
+- [x] Autenticación y roles: Argon2id, JWT + refresh rotativo, verificación de email (Fase 1)
+- [x] Catálogo: productos, variantes, imágenes, búsqueda y filtros (Fase 2)
 - [ ] Carrito, cupones y checkout simulado (Fase 3)
 - [ ] Panel de administración, reseñas y contacto (Fase 4)
 - [ ] Hardening de seguridad, tests y guía de despliegue (Fase 5)
+
+## Cómo levantarlo en local
+
+1. **Base de datos:** tener PostgreSQL 17 corriendo (base `onyx_db`). La cadena de conexión
+   vive en user-secrets del proyecto `Onyx.Api` (clave `ConnectionStrings:Onyx`).
+2. **API:**
+   ```powershell
+   cd backend
+   dotnet run --project src/Onyx.Api --launch-profile http
+   ```
+   Queda en `http://localhost:5272`. En desarrollo aplica migraciones y carga datos de ejemplo
+   (productos, variantes e imágenes) automáticamente la primera vez.
+3. **Frontend:**
+   ```powershell
+   cd frontend
+   npm run dev
+   ```
+   Abrir `http://localhost:5173`.
+
+### Usuarios de ejemplo (solo desarrollo)
+
+| Email | Contraseña | Rol |
+|-------|------------|-----|
+| `admin@onyx.local` | `Admin123!` | Administrador |
+| `empleado@onyx.local` | `Empleado123!` | Empleado |
+| `cliente@onyx.local` | `Cliente123!` | Cliente |
 
 Ver el detalle completo en [`docs/PLAN.md`](docs/PLAN.md).

@@ -4,7 +4,7 @@
 > Léelo completo antes de tocar el código. **Estas reglas tienen prioridad sobre tus
 > suposiciones y sobre el estilo por defecto de cualquier skill.**
 >
-> Última actualización: 2026-10-14 (Fase 1 en curso).
+> Última actualización: 2026-10-14 (Fase 2 en curso).
 
 ---
 
@@ -47,7 +47,7 @@ y `docs/PLAN.md` sobre *qué* construir, manda `docs/PLAN.md`. Si hay conflicto 
 | API docs | `Microsoft.AspNetCore.OpenApi` | 9.0.8 |
 | Base de datos | PostgreSQL | 17 |
 | Frontend | React + TypeScript + Vite | React 19 / TS ~6 / Vite 8 |
-| Estilos | Tailwind CSS | **planificado, aún NO instalado** |
+| Estilos | Tailwind CSS | v4 (instalado) |
 | Auth | JWT de acceso (15 min) + refresh token rotativo | — |
 | Hash de contraseñas | **Argon2id** | — |
 | Validación | FluentValidation (server-side) | — |
@@ -84,7 +84,9 @@ ProyectoPaginaWeb/
 
 - **Separación por capas estricta:** Domain no referencia nada; Infrastructure
   referencia a Domain; Api referencia a ambos. No rompas esta dirección.
-- `frontend/src` hoy solo tiene el scaffold de Vite (`App.tsx`, `main.tsx`).
+- `frontend/src` tiene la app React: tema claro/oscuro (Tailwind v4), layout,
+  rutas y el catálogo (listado, filtros, detalle de producto). El carrito y el
+  panel admin llegan en las fases siguientes.
 
 ---
 
@@ -160,8 +162,12 @@ pasar sin errores. Si tocás el frontend, `npm run build` y `npm run lint` tambi
 - Componentes **funcionales** con hooks. TypeScript estricto, sin `any` innecesario.
 - Idioma de la UI: español. Textos visibles en español, con tildes.
 - React escapa por defecto: **no usar `dangerouslySetInnerHTML`** con datos de usuario.
-- Cuando se instale Tailwind, usarlo de forma consistente para soportar **modo claro
-  y oscuro** (paleta definida en `docs/PLAN.md` §3).
+- Tailwind CSS v4 está instalado y se usa de forma consistente para soportar **modo
+  claro y oscuro** (paleta definida en `docs/PLAN.md` §3). Los colores del tema se
+  exponen como utilidades (`bg-bg-primary`, `text-text-primary`, `border-border`,
+  `bg-accent`, ...) desde `src/styles/globals.css`.
+- Las llamadas a la API se hacen con el wrapper `src/lib/api/client.ts` (agrega la
+  base URL y `credentials: include`). No usar `fetch` suelto.
 
 ### Estilo general
 - Seguí los patrones que **ya existen** en el repo antes de inventar nuevos.
@@ -242,8 +248,10 @@ Si el dueño usa una palabra distinta, alineá el vocabulario y actualizá este 
 Fases (detalle en `docs/PLAN.md` §8):
 
 1. **Base y seguridad** — repositorio, DB + migraciones, entidades, auth con roles,
-   captcha, verificación de email. *(En curso: entidades y migración `InitialCreate` listas.)*
-2. **Catálogo** — productos, variantes, imágenes, búsqueda y filtros.
+   captcha, verificación de email. *(Completada salvo captcha: auth con Argon2id,
+   JWT + refresh rotativo, verificación de email y bloqueo por intentos.)*
+2. **Catálogo** — productos, variantes, imágenes, búsqueda y filtros. *(Completada:
+   API de catálogo con búsqueda/filtros/orden, detalle, imágenes locales y UI.)*
 3. **Carrito y compra** — carrito, cupones, descuentos, checkout simulado, pedidos.
 4. **Administración** — panel admin completo, reseñas, contacto, auditoría.
 5. **Cierre** — hardening de seguridad, tests y guía de despliegue.

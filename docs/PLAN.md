@@ -109,20 +109,20 @@ Documento maestro. Reúne todas las decisiones tomadas con el cliente para la ti
 
 ## 7. Seguridad (checklist)
 
-- [ ] Contraseñas con **Argon2id** (nunca texto plano).
-- [ ] **JWT** de acceso corto (15 min) + **refresh token** rotativo en cookie httpOnly.
+- [x] Contraseñas con **Argon2id** (nunca texto plano).
+- [x] **JWT** de acceso corto (15 min) + **refresh token** rotativo en cookie httpOnly.
 - [ ] Validación **doble**: cliente y servidor (FluentValidation) en todos los endpoints.
-- [ ] **EF Core** parametrizado → sin inyección SQL.
+- [x] **EF Core** parametrizado → sin inyección SQL.
 - [ ] Protección **XSS** (escape por defecto de React + sanitización) y **CSRF** (SameSite + token).
 - [ ] **Content-Security-Policy** y cabeceras de seguridad.
-- [ ] **Rate limiting** y **bloqueo temporal** tras N intentos fallidos de login.
+- [x] **Rate limiting** y **bloqueo temporal** tras N intentos fallidos de login.
 - [ ] **Captcha** (Turnstile) en registro, login y contacto.
-- [ ] **Verificación de email** al registrarse.
+- [x] **Verificación de email** al registrarse.
 - [ ] Permisos verificados **siempre en el servidor** (nunca confiar en el front).
 - [ ] Subida de imágenes validada (tipo real, tamaño, nombre UUID).
-- [ ] **Auditoría** de acciones sensibles.
-- [ ] Secretos en variables de entorno / user-secrets (nunca en el repo).
-- [ ] HTTPS/HSTS en producción; sin stack traces expuestos.
+- [x] **Auditoría** de acciones sensibles (registro, login, refresh, verificación).
+- [x] Secretos en variables de entorno / user-secrets (nunca en el repo).
+- [x] HTTPS/HSTS en producción; sin stack traces expuestos.
 - [ ] Backups de la base de datos.
 - [ ] Dependencias al día (`dotnet list package --vulnerable`, `npm audit`).
 
