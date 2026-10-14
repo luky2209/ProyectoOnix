@@ -38,6 +38,7 @@ builder.Services.AddDbContext<OnyxDbContext>(options =>
 builder.Services.AddScoped<IPasswordHasher, Argon2PasswordHasher>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICatalogoService, CatalogoService>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
@@ -120,8 +121,19 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+// En desarrollo: aplica migraciones pendientes y carga datos de ejemplo.
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<OnyxDbContext>();
+    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+    await db.Database.MigrateAsync();
+    await Onyx.Api.Data.CatalogoSeeder.SeedAsync(db, hasher);
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseStaticFiles();
 
 if (app.Environment.IsDevelopment())
 {
@@ -130,9 +142,9 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();

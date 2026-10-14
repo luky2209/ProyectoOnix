@@ -1,6 +1,28 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { listarProductos, type ProductoResumen } from "../lib/api/catalogo";
+import { ProductoCard } from "../components/catalogo/ProductoCard";
 
 export function HomePage() {
+  const [destacados, setDestacados] = useState<ProductoResumen[]>([]);
+
+  useEffect(() => {
+    let activo = true;
+    listarProductos({ tamanoPagina: 4 })
+      .then((datos) => {
+        if (activo) {
+          setDestacados(datos.items);
+        }
+      })
+      .catch(() => {
+        /* si la API no esta disponible, la home se muestra igual */
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, []);
+
   return (
     <div className="relative isolate overflow-hidden">
       <div className="mx-auto max-w-7xl px-6 py-24 sm:py-32 lg:px-8">
@@ -27,6 +49,27 @@ export function HomePage() {
           </div>
         </div>
       </div>
+
+      {destacados.length > 0 && (
+        <div className="mx-auto max-w-7xl px-6 pb-24 lg:px-8">
+          <div className="mb-6 flex items-end justify-between">
+            <h2 className="text-2xl font-bold tracking-tight text-text-primary">
+              Destacados
+            </h2>
+            <Link
+              to="/catalogo"
+              className="text-sm font-medium text-accent hover:underline"
+            >
+              Ver todo <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {destacados.map((producto) => (
+              <ProductoCard key={producto.id} producto={producto} />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

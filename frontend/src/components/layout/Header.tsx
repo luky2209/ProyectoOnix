@@ -17,6 +17,12 @@ export function Header() {
               Catalogo
             </Link>
             <Link
+              to="/catalogo?oferta=true"
+              className="text-sm font-medium text-accent transition-colors hover:opacity-80"
+            >
+              Ofertas
+            </Link>
+            <Link
               to="/contacto"
               className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
             >
