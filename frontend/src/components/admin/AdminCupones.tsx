@@ -35,6 +35,12 @@ function aIso(valor: string): string | null {
   return valor ? new Date(valor).toISOString() : null;
 }
 
+/** Genera un codigo de cupon al azar (solo letras y numeros, como exige la API). */
+function generarCodigo(): string {
+  const numero = Math.floor(1000 + Math.random() * 9000);
+  return `ONIX${numero}`;
+}
+
 function formVacio(): FormState {
   return {
     id: null,
@@ -88,7 +94,7 @@ export function AdminCupones() {
   }, []);
 
   async function eliminar(c: CuponAdminDto) {
-    if (!confirm(`Eliminar el cupon "${c.codigo}"?`)) return;
+    if (!confirm(`¿Eliminar el cupón "${c.codigo}"?`)) return;
     setError(null);
     try {
       await eliminarCupon(c.id);
@@ -115,8 +121,8 @@ export function AdminCupones() {
     <div>
       <CabeceraSeccion
         titulo="Cupones"
-        descripcion="Codigos de descuento por porcentaje o monto fijo."
-        acciones={<Boton onClick={() => setForm(formVacio())}>Nuevo cupon</Boton>}
+        descripcion="Códigos de descuento por porcentaje o monto fijo."
+        acciones={<Boton onClick={() => setForm(formVacio())}>Nuevo cupón</Boton>}
       />
 
       {error && <div className="mb-4"><Alerta>{error}</Alerta></div>}
@@ -130,9 +136,9 @@ export function AdminCupones() {
           <table className="w-full min-w-[720px] text-sm">
             <thead className="bg-bg-secondary text-left text-text-secondary">
               <tr>
-                <th className="px-3 py-2">Codigo</th>
+                <th className="px-3 py-2">Código</th>
                 <th className="px-3 py-2">Descuento</th>
-                <th className="px-3 py-2">Minimo</th>
+                <th className="px-3 py-2">Mínimo</th>
                 <th className="px-3 py-2">Usos</th>
                 <th className="px-3 py-2">Vigencia</th>
                 <th className="px-3 py-2">Estado</th>
@@ -221,7 +227,7 @@ function FormCupon({
       }
       onGuardado();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar el cupon");
+      setError(err instanceof Error ? err.message : "No se pudo guardar el cupón");
     } finally {
       setGuardando(false);
     }
@@ -230,7 +236,7 @@ function FormCupon({
   return (
     <form onSubmit={guardar} className="space-y-4">
       <CabeceraSeccion
-        titulo={esEdicion ? "Editar cupon" : "Nuevo cupon"}
+        titulo={esEdicion ? "Editar cupón" : "Nuevo cupón"}
         acciones={
           <div className="flex gap-2">
             <Boton type="button" variante="secundario" onClick={onCancelar}>
@@ -247,13 +253,26 @@ function FormCupon({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className={etiquetaClass}>Codigo</label>
-          <input
-            required
-            className={`${inputClass} uppercase`}
-            value={form.codigo}
-            onChange={(e) => set("codigo", e.target.value.toUpperCase())}
-          />
+          <label className={etiquetaClass}>Código (nombre del cupón)</label>
+          <div className="flex items-start gap-2">
+            <input
+              required
+              className={`${inputClass} uppercase`}
+              value={form.codigo}
+              onChange={(e) => set("codigo", e.target.value.toUpperCase())}
+            />
+            <Boton
+              type="button"
+              variante="secundario"
+              className="mt-1 shrink-0"
+              onClick={() => set("codigo", generarCodigo())}
+            >
+              Generar
+            </Boton>
+          </div>
+          <p className="mt-1 text-xs text-text-secondary">
+            Es la palabra que el cliente escribe al pagar. Ej: ONIX10. Podés escribirla vos o tocar "Generar".
+          </p>
         </div>
         <div>
           <label className={etiquetaClass}>Tipo</label>
@@ -263,7 +282,7 @@ function FormCupon({
           </select>
         </div>
         <div>
-          <label className={etiquetaClass}>{form.tipo === "Porcentaje" ? "Valor (%)" : "Valor ($)"}</label>
+          <label className={etiquetaClass}>{form.tipo === "Porcentaje" ? "Valor de descuento (%)" : "Valor de descuento ($)"}</label>
           <input
             required
             type="number"
@@ -275,7 +294,7 @@ function FormCupon({
           />
         </div>
         <div>
-          <label className={etiquetaClass}>Monto minimo ($)</label>
+          <label className={etiquetaClass}>Monto mínimo ($)</label>
           <input
             type="number"
             min="0"
@@ -304,7 +323,7 @@ function FormCupon({
           />
         </div>
         <div>
-          <label className={etiquetaClass}>Usos maximos (opcional)</label>
+          <label className={etiquetaClass}>Usos máximos (opcional)</label>
           <input
             type="number"
             min="1"
@@ -318,7 +337,7 @@ function FormCupon({
           Activo
         </label>
         <div className="sm:col-span-2">
-          <label className={etiquetaClass}>Descripcion (opcional)</label>
+          <label className={etiquetaClass}>Descripción (opcional)</label>
           <input className={inputClass} value={form.descripcion} onChange={(e) => set("descripcion", e.target.value)} />
         </div>
       </div>

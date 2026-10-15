@@ -17,7 +17,7 @@ export function AdminAuditoria() {
     try {
       setRegistros(await listarAuditoria({ accion: accion.trim() || undefined, entidad: entidad.trim() || undefined, limite: 200 }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo cargar la auditoria");
+      setError(e instanceof Error ? e.message : "No se pudo cargar la auditoría");
     } finally {
       setCargando(false);
     }
@@ -29,7 +29,7 @@ export function AdminAuditoria() {
 
   return (
     <div>
-      <CabeceraSeccion titulo="Auditoria" descripcion="Bitacora de acciones sensibles del sistema." />
+      <CabeceraSeccion titulo="Auditoría" descripcion="Bitácora de acciones sensibles del sistema." />
 
       <form
         className="mb-4 flex flex-wrap items-end gap-3"
@@ -39,7 +39,7 @@ export function AdminAuditoria() {
         }}
       >
         <div>
-          <label className="block text-sm text-text-secondary">Accion</label>
+          <label className="block text-sm text-text-secondary">Acción</label>
           <input className={`${inputClass} mt-0`} placeholder="Producto.Crear" value={accion} onChange={(e) => setAccion(e.target.value)} />
         </div>
         <div>
@@ -62,7 +62,7 @@ export function AdminAuditoria() {
               <tr>
                 <th className="px-3 py-2">Fecha</th>
                 <th className="px-3 py-2">Usuario</th>
-                <th className="px-3 py-2">Accion</th>
+                <th className="px-3 py-2">Acción</th>
                 <th className="px-3 py-2">Entidad</th>
                 <th className="px-3 py-2">IP</th>
                 <th className="px-3 py-2"></th>
@@ -72,7 +72,7 @@ export function AdminAuditoria() {
               {registros.map((r) => (
                 <tr key={r.id} className="align-top">
                   <td className="px-3 py-2 whitespace-nowrap text-text-secondary">{formatearFecha(r.fecha)}</td>
-                  <td className="px-3 py-2 text-text-secondary">{r.usuarioEmail ?? "anonimo"}</td>
+                  <td className="px-3 py-2 text-text-secondary">{r.usuarioEmail ?? "anónimo"}</td>
                   <td className="px-3 py-2 font-medium text-text-primary">{r.accion}</td>
                   <td className="px-3 py-2 text-text-secondary">
                     {r.entidad ?? "-"}
@@ -105,7 +105,7 @@ export function AdminAuditoria() {
                   <pre className="whitespace-pre-wrap break-all text-text-secondary">{formatearJson(r.datosAntes)}</pre>
                 </div>
                 <div>
-                  <div className="mb-1 font-medium text-text-primary">Despues</div>
+                  <div className="mb-1 font-medium text-text-primary">Después</div>
                   <pre className="whitespace-pre-wrap break-all text-text-secondary">{formatearJson(r.datosDespues)}</pre>
                 </div>
               </div>

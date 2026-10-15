@@ -19,6 +19,22 @@ import { CabeceraSeccion, Cargando, Alerta, Boton, Chip, inputClass, etiquetaCla
 
 const GENEROS: Genero[] = ["Hombre", "Mujer", "Unisex", "Ninos"];
 
+/** Etiqueta visible de cada genero (el valor 'Ninos' del dominio se muestra "Niños"). */
+const ETIQUETA_GENERO: Record<Genero, string> = {
+  Hombre: "Hombre",
+  Mujer: "Mujer",
+  Unisex: "Unisex",
+  Ninos: "Niños",
+};
+
+/** Genera un codigo interno (SKU) legible cuando el usuario no escribe uno. */
+function generarSku(nombre: string, talle: string, color: string, indice: number): string {
+  const base = slugify(nombre).toUpperCase().replace(/-/g, "").slice(0, 10) || "ONIX";
+  const t = slugify(talle).toUpperCase().replace(/-/g, "").slice(0, 6) || `V${indice + 1}`;
+  const c = slugify(color).toUpperCase().replace(/-/g, "").slice(0, 6);
+  return [base, t, c].filter(Boolean).join("-");
+}
+
 type VarianteForm = {
   id: string | null;
   talle: string;
@@ -123,7 +139,7 @@ export function AdminProductos() {
   }, []);
 
   async function eliminar(p: ProductoAdminDto) {
-    if (!confirm(`Eliminar el producto "${p.nombre}"?`)) return;
+    if (!confirm(`¿Eliminar el producto "${p.nombre}"?`)) return;
     setError(null);
     try {
       await eliminarProducto(p.id);
@@ -151,7 +167,7 @@ export function AdminProductos() {
     <div>
       <CabeceraSeccion
         titulo="Productos"
-        descripcion="Crea, edita y desactiva productos, sus variantes e imagenes."
+        descripcion="Crea, edita y desactiva productos, sus variantes e imágenes."
         acciones={<Boton onClick={() => setForm(formVacio())}>Nuevo producto</Boton>}
       />
 
@@ -167,7 +183,7 @@ export function AdminProductos() {
             <thead className="bg-bg-secondary text-left text-text-secondary">
               <tr>
                 <th className="px-3 py-2">Producto</th>
-                <th className="px-3 py-2">Categoria</th>
+                <th className="px-3 py-2">Categoría</th>
                 <th className="px-3 py-2">Precio final</th>
                 <th className="px-3 py-2">Stock</th>
                 <th className="px-3 py-2">Estado</th>
@@ -280,11 +296,11 @@ function FormProducto({
         descuentoPorcentaje: Number(form.descuentoPorcentaje),
         activo: form.activo,
         destacado: form.destacado,
-        variantes: form.variantes.map<VarianteProductoDto>((v) => ({
+        variantes: form.variantes.map<VarianteProductoDto>((v, idx) => ({
           id: v.id,
           talle: v.talle.trim(),
           color: v.color.trim(),
-          sku: v.sku.trim(),
+          sku: v.sku.trim() || generarSku(form.nombre, v.talle, v.color, idx),
           precioOverride: v.precioOverride.trim() === "" ? null : Number(v.precioOverride),
           stock: Number(v.stock),
           activo: v.activo,
@@ -339,11 +355,14 @@ function FormProducto({
           />
         </div>
         <div>
-          <label className={etiquetaClass}>Slug (URL)</label>
+          <label className={etiquetaClass}>Enlace de la página</label>
           <input required className={inputClass} value={form.slug} onChange={(e) => set("slug", e.target.value)} />
+          <p className="mt-1 text-xs text-text-secondary">
+            Es la dirección web del producto. Se completa solo con el nombre; no hace falta cambiarlo.
+          </p>
         </div>
         <div>
-          <label className={etiquetaClass}>Categoria</label>
+          <label className={etiquetaClass}>Categoría</label>
           <select required className={inputClass} value={form.categoriaId} onChange={(e) => set("categoriaId", e.target.value)}>
             <option value="">Elegir...</option>
             {categorias.map((c) => (
@@ -354,11 +373,11 @@ function FormProducto({
           </select>
         </div>
         <div>
-          <label className={etiquetaClass}>Genero</label>
+          <label className={etiquetaClass}>Género</label>
           <select className={inputClass} value={form.genero} onChange={(e) => set("genero", e.target.value as Genero)}>
             {GENEROS.map((g) => (
               <option key={g} value={g}>
-                {g}
+                {ETIQUETA_GENERO[g]}
               </option>
             ))}
           </select>
@@ -387,7 +406,7 @@ function FormProducto({
           />
         </div>
         <div className="sm:col-span-2">
-          <label className={etiquetaClass}>Descripcion</label>
+          <label className={etiquetaClass}>Descripción</label>
           <textarea
             rows={3}
             className={inputClass}
@@ -397,7 +416,7 @@ function FormProducto({
         </div>
         <label className="flex items-center gap-2 text-sm text-text-primary">
           <input type="checkbox" checked={form.activo} onChange={(e) => set("activo", e.target.checked)} />
-          Activo (visible en el catalogo)
+          Activo (visible en el catálogo)
         </label>
         <label className="flex items-center gap-2 text-sm text-text-primary">
           <input type="checkbox" checked={form.destacado} onChange={(e) => set("destacado", e.target.checked)} />
@@ -415,43 +434,58 @@ function FormProducto({
         </div>
         <div className="space-y-3">
           {form.variantes.map((v, idx) => (
-            <div key={idx} className="grid gap-3 sm:grid-cols-12">
-              <input
-                placeholder="Talle"
-                className={`${inputClass} sm:col-span-2`}
-                value={v.talle}
-                onChange={(e) => actualizarVariante(idx, { talle: e.target.value })}
-              />
-              <input
-                placeholder="Color"
-                className={`${inputClass} sm:col-span-2`}
-                value={v.color}
-                onChange={(e) => actualizarVariante(idx, { color: e.target.value })}
-              />
-              <input
-                placeholder="SKU"
-                className={`${inputClass} sm:col-span-3`}
-                value={v.sku}
-                onChange={(e) => actualizarVariante(idx, { sku: e.target.value })}
-              />
-              <input
-                type="number"
-                min="0"
-                placeholder="Precio (opc.)"
-                className={`${inputClass} sm:col-span-2`}
-                value={v.precioOverride}
-                onChange={(e) => actualizarVariante(idx, { precioOverride: e.target.value })}
-              />
-              <input
-                type="number"
-                min="0"
-                placeholder="Stock"
-                className={`${inputClass} sm:col-span-2`}
-                value={v.stock}
-                onChange={(e) => actualizarVariante(idx, { stock: e.target.value })}
-              />
-              <div className="flex items-center justify-between gap-2 sm:col-span-1">
-                <label className="flex items-center gap-1 text-xs text-text-secondary">
+            <div key={idx} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-12">
+              <div className="sm:col-span-2">
+                <label className={etiquetaClass}>Talle</label>
+                <input
+                  placeholder="Ej: M"
+                  className={inputClass}
+                  value={v.talle}
+                  onChange={(e) => actualizarVariante(idx, { talle: e.target.value })}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={etiquetaClass}>Color</label>
+                <input
+                  placeholder="Ej: Rojo"
+                  className={inputClass}
+                  value={v.color}
+                  onChange={(e) => actualizarVariante(idx, { color: e.target.value })}
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label className={etiquetaClass}>Código interno</label>
+                <input
+                  placeholder="Se completa solo"
+                  className={inputClass}
+                  value={v.sku}
+                  onChange={(e) => actualizarVariante(idx, { sku: e.target.value })}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={etiquetaClass}>Precio (opcional)</label>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Usa el del producto"
+                  className={inputClass}
+                  value={v.precioOverride}
+                  onChange={(e) => actualizarVariante(idx, { precioOverride: e.target.value })}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={etiquetaClass}>Stock (unidades)</label>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Cantidad"
+                  className={inputClass}
+                  value={v.stock}
+                  onChange={(e) => actualizarVariante(idx, { stock: e.target.value })}
+                />
+              </div>
+              <div className="flex items-end gap-2 sm:col-span-1">
+                <label className="mb-2 flex items-center gap-1 text-xs text-text-secondary">
                   <input
                     type="checkbox"
                     checked={v.activo}
@@ -473,11 +507,14 @@ function FormProducto({
             </div>
           ))}
         </div>
+        <p className="mt-3 text-xs text-text-secondary">
+          El código interno sirve para identificar cada variante; si lo dejás vacío se genera solo.
+        </p>
       </section>
 
       {/* Imagenes */}
       <section className="rounded-lg border border-border p-4">
-        <h3 className="mb-3 font-medium text-text-primary">Imagenes</h3>
+        <h3 className="mb-3 font-medium text-text-primary">Imágenes</h3>
         <div className="flex flex-wrap items-center gap-4">
           {form.imagenes.map((img, idx) => (
             <div key={idx} className="w-32">
@@ -519,7 +556,7 @@ function FormProducto({
             />
           </label>
         </div>
-        <p className="mt-2 text-xs text-text-secondary">Formatos: JPG, PNG, WEBP, AVIF. Maximo 5 MB.</p>
+        <p className="mt-2 text-xs text-text-secondary">Formatos: JPG, PNG, WEBP, AVIF. Máximo 5 MB.</p>
       </section>
 
       <div className="flex justify-end gap-2">

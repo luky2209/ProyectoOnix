@@ -45,7 +45,7 @@ export function LoginPage() {
     <div className="mx-auto max-w-md px-6 py-16">
       <div className="rounded-lg border border-border bg-bg-surface p-8">
         <h1 className="text-2xl font-semibold text-text-primary">
-          {modo === "login" ? "Iniciar sesion" : "Crear cuenta"}
+          {modo === "login" ? "Iniciar sesión" : "Crear cuenta"}
         </h1>
         {error && <div className="mt-4 rounded-md bg-accent/10 px-3 py-2 text-sm text-accent">{error}</div>}
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
@@ -82,7 +82,7 @@ export function LoginPage() {
             />
           </div>
           <div>
-            <label className="block text-sm text-text-secondary">Contrasena</label>
+            <label className="block text-sm text-text-secondary">Contraseña</label>
             <input
               type="password"
               className="mt-1 w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary"
@@ -100,12 +100,12 @@ export function LoginPage() {
           </button>
         </form>
         <p className="mt-4 text-center text-sm text-text-secondary">
-          {modo === "login" ? "No tenes cuenta?" : "Ya tenes cuenta?"}{" "}
+          {modo === "login" ? "¿No tenés cuenta?" : "¿Ya tenés cuenta?"}{" "}
           <button
             className="text-accent hover:opacity-80"
             onClick={() => setModo(modo === "login" ? "registro" : "login")}
           >
-            {modo === "login" ? "Registrate" : "Inicia sesion"}
+            {modo === "login" ? "Registrate" : "Inicia sesión"}
           </button>
         </p>
       </div>

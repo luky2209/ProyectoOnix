@@ -6,7 +6,7 @@ import { calcularPedido, crearPedido, type ResumenPedidoDto } from "../lib/api/p
 import { formatearPrecio } from "../lib/format";
 
 const METODOS = [
-  { id: 0, nombre: "Tarjeta de credito/debito" },
+  { id: 0, nombre: "Tarjeta de crédito/débito" },
   { id: 1, nombre: "Transferencia bancaria" },
   { id: 2, nombre: "Efectivo" },
   { id: 3, nombre: "MercadoPago" },
@@ -88,7 +88,7 @@ export function CheckoutPage() {
       <form onSubmit={confirmarPedido} className="mt-8 grid gap-8 lg:grid-cols-2">
         <div className="space-y-8">
           <section>
-            <h2 className="text-lg font-semibold text-text-primary">Datos de envio</h2>
+            <h2 className="text-lg font-semibold text-text-primary">Datos de envío</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="text-sm text-text-secondary">Nombre completo</label>
@@ -118,7 +118,7 @@ export function CheckoutPage() {
                 />
               </div>
               <div>
-                <label className="text-sm text-text-secondary">Codigo Postal</label>
+                <label className="text-sm text-text-secondary">Código postal</label>
                 <input
                   required
                   className="mt-1 w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary"
@@ -136,7 +136,7 @@ export function CheckoutPage() {
                 />
               </div>
               <div>
-                <label className="text-sm text-text-secondary">Telefono (opcional)</label>
+                <label className="text-sm text-text-secondary">Teléfono (opcional)</label>
                 <input
                   className="mt-1 w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary"
                   value={envio.telefono}
@@ -147,7 +147,7 @@ export function CheckoutPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-text-primary">Metodo de pago</h2>
+            <h2 className="text-lg font-semibold text-text-primary">Método de pago</h2>
             <div className="mt-4 space-y-3">
               {METODOS.map((m) => (
                 <label key={m.id} className="flex items-center gap-3 rounded-lg border border-border bg-bg-surface p-3">
@@ -165,7 +165,7 @@ export function CheckoutPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-text-primary">Cupon</h2>
+            <h2 className="text-lg font-semibold text-text-primary">Cupón</h2>
             <div className="mt-4 flex gap-2">
               <input
                 className="flex-1 rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary uppercase"
@@ -183,7 +183,7 @@ export function CheckoutPage() {
             </div>
             {resumen.mensajeCupon && <p className="mt-2 text-sm text-accent">{resumen.mensajeCupon}</p>}
             {resumen.cuponValido && resumen.codigoCupon && (
-              <p className="mt-2 text-sm text-green-600">Cupon {resumen.codigoCupon} aplicado</p>
+              <p className="mt-2 text-sm text-green-600">Cupón {resumen.codigoCupon} aplicado</p>
             )}
           </section>
         </div>
@@ -221,7 +221,7 @@ export function CheckoutPage() {
               {enviando ? "Procesando..." : "Confirmar pedido"}
             </button>
             {resumen.items.some((i) => !i.disponible) && (
-              <p className="mt-2 text-sm text-accent">Hay items sin stock disponible.</p>
+              <p className="mt-2 text-sm text-accent">Hay ítems sin stock disponible.</p>
             )}
           </section>
         </div>

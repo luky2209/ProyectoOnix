@@ -9,13 +9,13 @@ export function CartPage() {
     return (
       <div className="mx-auto max-w-7xl px-6 py-16">
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-text-primary">Tu carrito esta vacio</h1>
+          <h1 className="text-3xl font-bold text-text-primary">Tu carrito está vacío</h1>
           <p className="mt-4 text-text-secondary">Agrega algunos productos para continuar.</p>
           <Link
             to="/catalogo"
             className="mt-6 inline-block rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
           >
-            Ir al catalogo
+            Ir al catálogo
           </Link>
         </div>
       </div>

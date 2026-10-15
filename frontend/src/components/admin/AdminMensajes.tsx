@@ -42,7 +42,7 @@ export function AdminMensajes() {
   }
 
   async function eliminar(m: MensajeContactoDto) {
-    if (!confirm("Eliminar este mensaje?")) return;
+    if (!confirm("¿Eliminar este mensaje?")) return;
     setError(null);
     try {
       await eliminarMensaje(m.id);
@@ -60,8 +60,8 @@ export function AdminMensajes() {
         acciones={
           <select className={`${inputClass} mt-0`} value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)}>
             <option value="">Todos</option>
-            <option value="no-leidos">No leidos</option>
-            <option value="leidos">Leidos</option>
+            <option value="no-leidos">No leídos</option>
+            <option value="leidos">Leídos</option>
           </select>
         }
       />
@@ -83,16 +83,16 @@ export function AdminMensajes() {
                     {m.nombre} &lt;{m.email}&gt; - {formatearFecha(m.fecha)}
                   </span>
                 </div>
-                {m.leido ? <Chip color="gris">Leido</Chip> : <Chip color="amarillo">Nuevo</Chip>}
+                {m.leido ? <Chip color="gris">Leído</Chip> : <Chip color="amarillo">Nuevo</Chip>}
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm text-text-secondary">{m.mensaje}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {m.leido ? (
                   <Boton variante="secundario" onClick={() => marcar(m, false)}>
-                    Marcar como no leido
+                    Marcar como no leído
                   </Boton>
                 ) : (
-                  <Boton onClick={() => marcar(m, true)}>Marcar como leido</Boton>
+                  <Boton onClick={() => marcar(m, true)}>Marcar como leído</Boton>
                 )}
                 <Boton variante="peligro" onClick={() => eliminar(m)}>
                   Eliminar

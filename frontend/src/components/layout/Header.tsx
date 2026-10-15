@@ -19,7 +19,7 @@ export function Header() {
               to="/catalogo"
               className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
             >
-              Catalogo
+              Catálogo
             </Link>
             <Link
               to="/catalogo?oferta=true"

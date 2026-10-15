@@ -29,7 +29,7 @@ export function AdminResenas() {
     try {
       setResenas(await listarResenasAdmin(filtro || undefined));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron cargar las resenas");
+      setError(e instanceof Error ? e.message : "No se pudieron cargar las reseñas");
     } finally {
       setCargando(false);
     }
@@ -45,12 +45,12 @@ export function AdminResenas() {
       await moderarResena(r.id, estado);
       await recargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo moderar la resena");
+      setError(e instanceof Error ? e.message : "No se pudo moderar la reseña");
     }
   }
 
   async function eliminar(r: ResenaAdminDto) {
-    if (!confirm("Eliminar esta resena?")) return;
+    if (!confirm("¿Eliminar esta reseña?")) return;
     setError(null);
     try {
       await eliminarResena(r.id);
@@ -63,8 +63,8 @@ export function AdminResenas() {
   return (
     <div>
       <CabeceraSeccion
-        titulo="Resenas"
-        descripcion="Aprueba o rechaza las resenas de compradores verificados."
+        titulo="Reseñas"
+        descripcion="Aprueba o rechaza las reseñas de compradores verificados."
         acciones={
           <select className={`${inputClass} mt-0`} value={filtro} onChange={(e) => setFiltro(e.target.value as EstadoResena | "")}>
             <option value="">Todos los estados</option>
@@ -82,7 +82,7 @@ export function AdminResenas() {
       {cargando ? (
         <Cargando />
       ) : resenas.length === 0 ? (
-        <p className="py-8 text-center text-sm text-text-secondary">No hay resenas.</p>
+        <p className="py-8 text-center text-sm text-text-secondary">No hay reseñas.</p>
       ) : (
         <div className="space-y-3">
           {resenas.map((r) => (

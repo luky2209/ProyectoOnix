@@ -23,7 +23,7 @@ export function FormResena({ productoId }: { productoId: string }) {
       setComentario("");
       setPuntaje(5);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo enviar la resena");
+      setError(err instanceof Error ? err.message : "No se pudo enviar la reseña");
       setEstado("idle");
     }
   }
@@ -31,16 +31,16 @@ export function FormResena({ productoId }: { productoId: string }) {
   if (estado === "ok") {
     return (
       <div className="mt-6 rounded-lg border border-border bg-bg-surface p-5 text-sm text-text-secondary">
-        Gracias. Tu resena quedo pendiente de aprobacion y se publicara cuando el equipo la revise.
+        Gracias. Tu reseña quedó pendiente de aprobación y se publicará cuando el equipo la revise.
       </div>
     );
   }
 
   return (
     <form onSubmit={enviar} className="mt-6 rounded-lg border border-border bg-bg-surface p-5">
-      <h3 className="text-sm font-semibold text-text-primary">Dejar una resena</h3>
+      <h3 className="text-sm font-semibold text-text-primary">Dejar una reseña</h3>
       <p className="mt-1 text-xs text-text-secondary">
-        Solo podes resenar productos que compraste. Tu compra se verifica automaticamente.
+        Solo podés reseñar productos que compraste. Tu compra se verifica automáticamente.
       </p>
 
       {error && <div className="mt-3 rounded-md bg-accent/10 px-3 py-2 text-sm text-accent">{error}</div>}
@@ -79,7 +79,7 @@ export function FormResena({ productoId }: { productoId: string }) {
         disabled={estado === "enviando"}
         className="mt-4 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
       >
-        {estado === "enviando" ? "Enviando..." : "Enviar resena"}
+        {estado === "enviando" ? "Enviando..." : "Enviar reseña"}
       </button>
     </form>
   );
@@ -90,9 +90,9 @@ export function AvisoIniciarSesionParaResenar() {
   return (
     <p className="mt-6 text-sm text-text-secondary">
       <Link to="/ingresar" className="text-accent hover:opacity-80">
-        Inicia sesion
+        Iniciá sesión
       </Link>{" "}
-      para dejar una resena (solo compradores verificados).
+      para dejar una reseña (solo compradores verificados).
     </p>
   );
 }

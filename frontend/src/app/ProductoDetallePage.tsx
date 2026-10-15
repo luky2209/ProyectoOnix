@@ -96,13 +96,13 @@ export function ProductoDetallePage() {
           Producto no encontrado
         </h1>
         <p className="mt-3 text-text-secondary">
-          {errorActual ?? "El producto que buscas no existe o ya no esta disponible."}
+          {errorActual ?? "El producto que buscás no existe o ya no está disponible."}
         </p>
         <Link
           to="/catalogo"
           className="mt-8 inline-block rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
         >
-          Volver al catalogo
+          Volver al catálogo
         </Link>
       </div>
     );
@@ -130,7 +130,7 @@ export function ProductoDetallePage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <nav className="mb-6 text-sm text-text-secondary">
         <Link to="/catalogo" className="hover:text-text-primary">
-          Catalogo
+          Catálogo
         </Link>
         <span className="mx-2">/</span>
         <span className="text-text-primary">{producto.nombre}</span>
@@ -179,7 +179,7 @@ export function ProductoDetallePage() {
         <div className="flex flex-col gap-6">
           <div>
             <p className="text-xs uppercase tracking-wide text-text-secondary">
-              {producto.categoria} · {producto.genero}
+              {producto.categoria} · {producto.genero === "Ninos" ? "Niños" : producto.genero}
             </p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-text-primary">
               {producto.nombre}
@@ -274,7 +274,7 @@ export function ProductoDetallePage() {
                 Stock disponible: {varianteSeleccionada.stock}
               </span>
             ) : (
-              <span className="text-accent">Sin stock para esta combinacion</span>
+              <span className="text-accent">Sin stock para esta combinación</span>
             )}
           </div>
 
@@ -309,7 +309,7 @@ export function ProductoDetallePage() {
                 }}
                 className="w-full rounded-md bg-accent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-8"
               >
-                {agregado ? "Agregado!" : "Agregar al carrito"}
+                {agregado ? "¡Agregado!" : "Agregar al carrito"}
               </button>
               <Link
                 to="/carrito"
@@ -330,13 +330,13 @@ export function ProductoDetallePage() {
       {/* Resenas */}
       <section className="mt-16">
         <h2 className="text-xl font-bold text-text-primary">
-          Resenas {producto.cantidadResenas > 0 && `(${producto.cantidadResenas})`}
+          Reseñas {producto.cantidadResenas > 0 && `(${producto.cantidadResenas})`}
         </h2>
 
         {producto.resenas.length === 0 ? (
           <p className="mt-3 text-sm text-text-secondary">
-            Todavia no hay resenas. Solo los compradores verificados pueden dejar
-            una, y pasan por moderacion.
+            Todavía no hay reseñas. Solo los compradores verificados pueden dejar
+            una, y pasan por moderación.
           </p>
         ) : (
           <ul className="mt-6 space-y-5">

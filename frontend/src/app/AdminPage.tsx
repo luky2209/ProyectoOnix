@@ -18,9 +18,9 @@ const PESTANAS: { id: Pestana; nombre: string; soloAdmin: boolean }[] = [
   { id: "cupones", nombre: "Cupones", soloAdmin: true },
   { id: "pedidos", nombre: "Pedidos", soloAdmin: false },
   { id: "usuarios", nombre: "Usuarios", soloAdmin: true },
-  { id: "resenas", nombre: "Resenas", soloAdmin: true },
+  { id: "resenas", nombre: "Reseñas", soloAdmin: true },
   { id: "mensajes", nombre: "Mensajes", soloAdmin: true },
-  { id: "auditoria", nombre: "Auditoria", soloAdmin: true },
+  { id: "auditoria", nombre: "Auditoría", soloAdmin: true },
 ];
 
 export function AdminPage() {
@@ -38,13 +38,13 @@ export function AdminPage() {
   if (!usuario) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-24 text-center">
-        <h1 className="text-2xl font-semibold text-text-primary">Panel de administracion</h1>
-        <p className="mt-3 text-text-secondary">Necesitas iniciar sesion con una cuenta autorizada.</p>
+        <h1 className="text-2xl font-semibold text-text-primary">Panel de administración</h1>
+        <p className="mt-3 text-text-secondary">Necesitás iniciar sesión con una cuenta autorizada.</p>
         <Link
           to="/ingresar?redirect=/admin"
           className="mt-6 inline-block rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
         >
-          Iniciar sesion
+          Iniciar sesión
         </Link>
       </div>
     );
@@ -54,7 +54,7 @@ export function AdminPage() {
     return (
       <div className="mx-auto max-w-2xl px-6 py-24 text-center">
         <h1 className="text-2xl font-semibold text-text-primary">Acceso denegado</h1>
-        <p className="mt-3 text-text-secondary">Tu cuenta no tiene permisos para el panel de administracion.</p>
+        <p className="mt-3 text-text-secondary">Tu cuenta no tiene permisos para el panel de administración.</p>
         <Link to="/" className="mt-6 inline-block text-sm text-accent hover:opacity-80">
           Volver al inicio
         </Link>
@@ -67,9 +67,9 @@ export function AdminPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-12">
-      <h1 className="text-3xl font-bold tracking-tight text-text-primary">Panel de administracion</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-text-primary">Panel de administración</h1>
       <p className="mt-2 text-text-secondary">
-        Sesion: {usuario.nombreCompleto} ({usuario.rol})
+        Sesión: {usuario.nombreCompleto} ({usuario.rol})
       </p>
 
       <div className="mt-8 flex flex-wrap gap-2 border-b border-border">

@@ -70,7 +70,7 @@ export function AdminUsuarios() {
                   <td className="px-3 py-2 text-text-secondary">{u.email}</td>
                   <td className="px-3 py-2 text-text-secondary">{formatearFecha(u.fechaCreacion)}</td>
                   <td className="px-3 py-2">
-                    {u.emailVerificado ? <Chip color="verde">Si</Chip> : <Chip color="amarillo">No</Chip>}
+                    {u.emailVerificado ? <Chip color="verde">Sí</Chip> : <Chip color="amarillo">No</Chip>}
                   </td>
                   <td className="px-3 py-2">
                     <select

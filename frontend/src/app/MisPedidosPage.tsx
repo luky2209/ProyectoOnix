@@ -28,7 +28,7 @@ export function MisPedidosPage() {
               <div>
                 <p className="font-medium text-text-primary">{p.numero}</p>
                 <p className="text-sm text-text-secondary">
-                  {formatearFecha(p.fecha)} • {p.cantidadItems} items
+                  {formatearFecha(p.fecha)} • {p.cantidadItems} ítems
                 </p>
               </div>
               <div className="text-right">
@@ -39,7 +39,7 @@ export function MisPedidosPage() {
           </Link>
         ))}
         {pedidos.length === 0 && !cargando && (
-          <p className="text-text-secondary">Todavia no tenes pedidos.</p>
+          <p className="text-text-secondary">Todavía no tenés pedidos.</p>
         )}
       </div>
     </div>

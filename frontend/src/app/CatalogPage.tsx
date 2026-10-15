@@ -61,7 +61,7 @@ export function CatalogPage() {
         if (activo) {
           setError({
             clave,
-            mensaje: err instanceof Error ? err.message : "No se pudo cargar el catalogo.",
+            mensaje: err instanceof Error ? err.message : "No se pudo cargar el catálogo.",
           });
         }
       });
@@ -102,10 +102,10 @@ export function CatalogPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">
-          Catalogo
+          Catálogo
         </h1>
         <p className="mt-2 text-text-secondary">
-          Ropa para todos los estilos. Busca, filtra y encontra tu prenda.
+          Ropa para todos los estilos. Buscá, filtrá y encontrá tu prenda.
         </p>
       </div>
 
@@ -137,7 +137,7 @@ export function CatalogPage() {
 
           {errorActual && (
             <div className="rounded-md border border-accent/40 bg-accent/10 p-4 text-sm text-text-primary">
-              {errorActual} — Verifica que la API este corriendo en{" "}
+              {errorActual} — Verificá que la API esté corriendo en{" "}
               <code>http://localhost:5272</code>.
             </div>
           )}
@@ -159,7 +159,7 @@ export function CatalogPage() {
                 No encontramos productos
               </p>
               <p className="mt-2 text-sm text-text-secondary">
-                Proba con otros filtros o limpia la busqueda.
+                Probá con otros filtros o limpiá la búsqueda.
               </p>
             </div>
           )}

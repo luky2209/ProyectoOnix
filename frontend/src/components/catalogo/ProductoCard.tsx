@@ -33,7 +33,7 @@ export function ProductoCard({ producto }: Props) {
 
       <div className="flex flex-1 flex-col gap-1 p-4">
         <p className="text-xs uppercase tracking-wide text-text-secondary">
-          {producto.categoria} · {producto.genero}
+          {producto.categoria} · {producto.genero === "Ninos" ? "Niños" : producto.genero}
         </p>
         <h3 className="font-medium text-text-primary">{producto.nombre}</h3>
 

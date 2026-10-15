@@ -14,7 +14,7 @@ export function Paginacion({ pagina, totalPaginas, onCambiar }: Props) {
   const paginas = Array.from({ length: totalPaginas }, (_, i) => i + 1);
 
   return (
-    <nav className="flex items-center justify-center gap-2" aria-label="Paginacion">
+    <nav className="flex items-center justify-center gap-2" aria-label="Paginación">
       <button
         type="button"
         onClick={() => onCambiar(pagina - 1)}

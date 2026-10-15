@@ -7,14 +7,14 @@ const GENEROS = [
   { valor: "Hombre", etiqueta: "Hombre" },
   { valor: "Mujer", etiqueta: "Mujer" },
   { valor: "Unisex", etiqueta: "Unisex" },
-  { valor: "Ninos", etiqueta: "Ninos" },
+  { valor: "Ninos", etiqueta: "Niños" },
 ];
 
 const ORDENES = [
   { valor: "", etiqueta: "Destacados" },
   { valor: "precio-asc", etiqueta: "Menor precio" },
   { valor: "precio-desc", etiqueta: "Mayor precio" },
-  { valor: "recientes", etiqueta: "Mas recientes" },
+  { valor: "recientes", etiqueta: "Más recientes" },
   { valor: "nombre", etiqueta: "Nombre (A-Z)" },
 ];
 
@@ -80,7 +80,7 @@ export function FiltrosCatalogo({
 
       <div>
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">
-          Categoria
+          Categoría
         </p>
         <div className="flex flex-wrap gap-2">
           <button
@@ -116,7 +116,7 @@ export function FiltrosCatalogo({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
-            Genero
+            Género
           </span>
           <select
             value={genero}
