@@ -27,7 +27,8 @@ ProyectoPaginaWeb/
 │  └─ tests/Onyx.Tests/        # Tests unitarios (xUnit)
 ├─ frontend/                   # App React (catálogo, carrito, admin)
 ├─ docs/                       # Documentación y plan del proyecto
-│  └─ PLAN.md
+│  ├─ PLAN.md
+│  └─ SESIONES.md              # Bitácora de cada jornada (lo más reciente arriba)
 ├─ .gitignore
 └─ README.md
 ```
@@ -74,4 +75,5 @@ ProyectoPaginaWeb/
 | `empleado@onyx.local` | `Empleado123!` | Empleado |
 | `cliente@onyx.local` | `Cliente123!` | Cliente |
 
-Ver el detalle completo en [`docs/PLAN.md`](docs/PLAN.md).
+Ver el detalle completo en [`docs/PLAN.md`](docs/PLAN.md). El avance día a día se
+registra en [`docs/SESIONES.md`](docs/SESIONES.md).

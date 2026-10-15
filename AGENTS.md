@@ -4,7 +4,10 @@
 > Léelo completo antes de tocar el código. **Estas reglas tienen prioridad sobre tus
 > suposiciones y sobre el estilo por defecto de cualquier skill.**
 >
-> Última actualización: 2026-10-14 (Fase 2 en curso).
+> Última actualización: 2026-10-15 (Fase 4 completada).
+>
+> **Antes de empezar, leé `docs/SESIONES.md`**: es la bitácora de lo último que se
+> hizo en cada jornada y qué queda pendiente. Lo más reciente va arriba.
 
 ---
 
@@ -270,8 +273,14 @@ Fases (detalle en `docs/PLAN.md` §8):
 2. **Catálogo** — productos, variantes, imágenes, búsqueda y filtros. *(Completada:
    API de catálogo con búsqueda/filtros/orden, detalle, imágenes locales y UI.)*
 3. **Carrito y compra** — carrito, cupones, descuentos, checkout simulado, pedidos.
+   *(Completada: carrito client-side + recálculo en servidor, cupones, checkout
+   simulado con IVA detallado, pedidos con stock transaccional.)*
 4. **Administración** — panel admin completo, reseñas, contacto, auditoría.
-5. **Cierre** — hardening de seguridad, tests y guía de despliegue.
+   *(Completada: panel admin, reseñas moderadas, contacto con honeypot, auditoría
+   y subida validada de imágenes.)*
+5. **Cierre** — hardening de seguridad, tests y guía de despliegue. *(Pendiente:
+   captcha Turnstile real, backups de la base, `dotnet list package --vulnerable` /
+   `npm audit` y guía de despliegue.)*
 
 Mantené actualizado el checklist "Estado" del `README.md` al cerrar cada hito.
 
