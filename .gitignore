@@ -39,6 +39,20 @@ uploads/
 *.log
 logs/
 
+# Imagenes subidas por el panel admin (se guardan con nombre UUID).
+# Se conservan versionadas solo las .svg sembradas por el seeder.
+backend/src/Onyx.Api/wwwroot/images/productos/*.jpg
+backend/src/Onyx.Api/wwwroot/images/productos/*.jpeg
+backend/src/Onyx.Api/wwwroot/images/productos/*.png
+backend/src/Onyx.Api/wwwroot/images/productos/*.webp
+backend/src/Onyx.Api/wwwroot/images/productos/*.avif
+
+# ========================
+# Archivos personales (no versionar)
+# ========================
+primerPrompt.txt
+Prompts necesarios.txt
+
 # ========================
 # Instaladores y archivos pesados (no versionar)
 # ========================
