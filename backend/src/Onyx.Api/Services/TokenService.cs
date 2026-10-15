@@ -17,13 +17,15 @@ public sealed class TokenService : ITokenService
         _jwtOptions = jwtOptions.Value;
     }
 
-    public string GenerateAccessToken(Guid userId, string email, string rol)
+    public string GenerateAccessToken(Guid userId, string email, string rol, string nombreCompleto, bool emailVerificado)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(ClaimTypes.Email, email),
-            new(ClaimTypes.Role, rol)
+            new(ClaimTypes.Role, rol),
+            new(ClaimTypes.Name, nombreCompleto),
+            new("email_verificado", emailVerificado ? "true" : "false")
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.SecretKey));

@@ -31,11 +31,14 @@ public class Producto : EntidadBase
     public ICollection<ImagenProducto> Imagenes { get; set; } = new List<ImagenProducto>();
     public ICollection<Resena> Resenas { get; set; } = new List<Resena>();
 
-    /// <summary>Precio final con el descuento aplicado.</summary>
+    /// <summary>Precio final con el descuento aplicado, redondeado a 2 decimales.</summary>
     [NotMapped]
-    public decimal PrecioFinal =>
-        Math.Round(Precio * (100 - DescuentoPorcentaje) / 100m, 2, MidpointRounding.AwayFromZero);
+    public decimal PrecioFinal => CalcularPrecioFinal(Precio, DescuentoPorcentaje);
 
     [NotMapped]
     public bool EnOferta => DescuentoPorcentaje > 0;
+
+    /// <summary>Unica definicion de la formula de precio con descuento. Reutilizarla evita que se desincronice.</summary>
+    public static decimal CalcularPrecioFinal(decimal precioLista, int descuentoPorcentaje) =>
+        Math.Round(precioLista * (100 - descuentoPorcentaje) / 100m, 2, MidpointRounding.AwayFromZero);
 }

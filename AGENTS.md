@@ -178,6 +178,23 @@ pasar sin errores. Si tocás el frontend, `npm run build` y `npm run lint` tambi
 
 ---
 
+## 5.1 Arreglar de raiz, nunca parchear (regla dura)
+
+El sistema quiere escalar. Un parche tapa el sintoma hoy y revienta el sistema
+cuando crece. **Está prohibido parchear.** No se aceptan: `try/catch` que se traga
+la excepción, `if` especiales para "el caso que rompe", fórmulas o validaciones
+duplicadas, warnings/tests silenciados, timeouts subidos para tapar carreras, ni
+"limpiar después" un estado inconsistente.
+
+Antes de dar algo por arreglado, escribí: (1) la **causa raíz** (qué del diseño lo
+provoca), (2) el **arreglo de raíz** (qué cambia para que no vuelva), (3) la
+**prueba** (test rojo→verde o reproducción en vivo) y (4) el **blast radius** (qué
+otras partes comparten la causa). Si no podés nombrar la causa raíz, todavía no
+entendiste el bug: construí primero un caso que lo reproduzca. Si el arreglo de raíz
+es grande, hacelo igual. Detalle en la skill `diagnosing-bugs`.
+
+---
+
 ## 6. Seguridad — reglas duras (no negociables)
 
 El dueño pidió explícitamente que el sistema sea "súper seguro". Esto **no** es

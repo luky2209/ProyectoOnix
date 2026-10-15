@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Onyx.Api.DTOs.Auth;
 using Onyx.Api.Services;
+using System.Security.Claims;
 
 namespace Onyx.Api.Controllers;
 
@@ -12,47 +13,66 @@ namespace Onyx.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IWebHostEnvironment _environment;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, IWebHostEnvironment environment)
     {
         _authService = authService;
-    }
-
-    private string? ObtenerIpAddress()
-    {
-        return Request.HttpContext.Connection.RemoteIpAddress?.ToString();
+        _environment = environment;
     }
 
     [HttpPost("registrar")]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Registrar([FromBody] RegisterRequest request, CancellationToken cancellationToken)
     {
-        var response = await _authService.RegisterAsync(request, ObtenerIpAddress(), cancellationToken);
-        return CreatedAtAction(nameof(Me), new { }, response);
+        var resultado = await _authService.RegisterAsync(request, ObtenerIpAddress(), cancellationToken);
+        if (!resultado.Exitoso)
+        {
+            return MapearError(resultado.Error!.Value);
+        }
+
+        var respuesta = resultado.Datos!;
+        SetRefreshTokenCookie(respuesta.RefreshToken);
+        return StatusCode(StatusCodes.Status201Created, ArmarRespuesta(respuesta));
     }
 
     [HttpPost("login")]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status423Locked)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
-        var response = await _authService.LoginAsync(request, ObtenerIpAddress(), cancellationToken);
-        SetRefreshTokenCookie(response.RefreshToken);
-        return Ok(new { response.AccessToken, response.UserId, response.Email, response.NombreCompleto, response.Rol });
+        var resultado = await _authService.LoginAsync(request, ObtenerIpAddress(), cancellationToken);
+        if (!resultado.Exitoso)
+        {
+            return MapearError(resultado.Error!.Value);
+        }
+
+        var respuesta = resultado.Datos!;
+        SetRefreshTokenCookie(respuesta.RefreshToken);
+        return Ok(ArmarRespuesta(respuesta));
     }
 
     [HttpPost("refresh")]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest? request, CancellationToken cancellationToken)
     {
         var refreshToken = request?.RefreshToken ?? Request.Cookies["refreshToken"];
-        var response = await _authService.RefreshTokenAsync(refreshToken ?? string.Empty, ObtenerIpAddress(), cancellationToken);
-        SetRefreshTokenCookie(response.RefreshToken);
-        return Ok(new { response.AccessToken, response.UserId, response.Email, response.NombreCompleto, response.Rol });
+        var resultado = await _authService.RefreshTokenAsync(refreshToken ?? string.Empty, ObtenerIpAddress(), cancellationToken);
+        if (!resultado.Exitoso)
+        {
+            ClearRefreshTokenCookie();
+            return MapearError(resultado.Error!.Value);
+        }
+
+        var respuesta = resultado.Datos!;
+        SetRefreshTokenCookie(respuesta.RefreshToken);
+        return Ok(ArmarRespuesta(respuesta));
     }
 
     [HttpPost("logout")]
@@ -84,42 +104,89 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public IActionResult Me()
     {
-        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
-        var rol = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var email = User.FindFirst(ClaimTypes.Email)?.Value;
+        var rol = User.FindFirst(ClaimTypes.Role)?.Value;
+        var nombre = User.FindFirst(ClaimTypes.Name)?.Value;
+        var emailVerificado = User.FindFirst("email_verificado")?.Value == "true";
 
         return Ok(new UserResponse(
             userId ?? string.Empty,
             email ?? string.Empty,
-            string.Empty,
+            nombre ?? string.Empty,
             rol ?? string.Empty,
-            true
-        ));
+            emailVerificado));
+    }
+
+    private string? ObtenerIpAddress()
+    {
+        return Request.HttpContext.Connection.RemoteIpAddress?.ToString();
+    }
+
+    private static object ArmarRespuesta(AuthResponse respuesta)
+    {
+        // El refresh token NUNCA viaja en el cuerpo: se entrega en cookie httpOnly.
+        return new
+        {
+            respuesta.AccessToken,
+            respuesta.UserId,
+            respuesta.Email,
+            respuesta.NombreCompleto,
+            respuesta.Rol
+        };
+    }
+
+    private IActionResult MapearError(CodigoResultadoAuth codigo)
+    {
+        return codigo switch
+        {
+            CodigoResultadoAuth.CredencialesInvalidas => Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "No autorizado",
+                detail: "Credenciales invalidas."),
+            CodigoResultadoAuth.CuentaBloqueada => Problem(
+                statusCode: StatusCodes.Status423Locked,
+                title: "Cuenta bloqueada",
+                detail: "La cuenta esta bloqueada temporalmente. Intenta mas tarde."),
+            CodigoResultadoAuth.UsuarioInactivo => Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Acceso denegado",
+                detail: "La cuenta esta inactiva."),
+            CodigoResultadoAuth.EmailYaRegistrado => Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Conflicto",
+                detail: "El email ya se encuentra registrado."),
+            CodigoResultadoAuth.RefreshTokenInvalido => Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "No autorizado",
+                detail: "Refresh token invalido o expirado."),
+            _ => Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Solicitud invalida",
+                detail: "No se pudo procesar la solicitud.")
+        };
+    }
+
+    private CookieOptions CrearCookieOptions(DateTime expires)
+    {
+        return new CookieOptions
+        {
+            HttpOnly = true,
+            // En desarrollo la API corre por http; en produccion la cookie es Secure.
+            Secure = !_environment.IsDevelopment(),
+            SameSite = SameSiteMode.Strict,
+            Path = "/",
+            Expires = expires
+        };
     }
 
     private void SetRefreshTokenCookie(string refreshToken)
     {
-        var cookieOptions = new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Path = "/",
-            Expires = DateTime.UtcNow.AddDays(7)
-        };
-        Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
+        Response.Cookies.Append("refreshToken", refreshToken, CrearCookieOptions(DateTime.UtcNow.AddDays(7)));
     }
 
     private void ClearRefreshTokenCookie()
     {
-        var cookieOptions = new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Path = "/",
-            Expires = DateTime.UtcNow.AddDays(-1)
-        };
-        Response.Cookies.Append("refreshToken", string.Empty, cookieOptions);
+        Response.Cookies.Append("refreshToken", string.Empty, CrearCookieOptions(DateTime.UtcNow.AddDays(-1)));
     }
 }

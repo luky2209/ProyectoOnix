@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Onyx.Api.DTOs.Catalogo;
 using Onyx.Api.DTOs.Common;
+using Onyx.Domain.Entities;
 using Onyx.Domain.Enums;
 using Onyx.Infrastructure.Persistence;
 
@@ -31,88 +32,99 @@ public sealed class CatalogoService : ICatalogoService
             ? TamanoPaginaDefecto
             : Math.Min(query.TamanoPagina, TamanoPaginaMaximo);
 
-        var productos = _context.Productos
+        // El precio final (con descuento) se calcula UNA sola vez y el resto de la
+        // consulta (filtros de precio y orden) lo reutiliza. Asi la formula no se
+        // repite ni se desincroniza del PrecioFinal de la entidad.
+        var consulta = _context.Productos
             .AsNoTracking()
-            .Where(p => p.Activo);
+            .Where(p => p.Activo)
+            .Select(p => new
+            {
+                Producto = p,
+                PrecioFinal = p.Precio * (100 - p.DescuentoPorcentaje) / 100m
+            });
 
         if (!string.IsNullOrWhiteSpace(query.Busqueda))
         {
-            var termino = query.Busqueda.Trim().ToLower();
-            productos = productos.Where(p =>
-                p.Nombre.ToLower().Contains(termino) ||
-                (p.Descripcion != null && p.Descripcion.ToLower().Contains(termino)));
+            // ILike compara sin distinguir mayusculas usando el motor (no baja a
+            // minusculas fila por fila como hacia ToLower().Contains()).
+            var patron = $"%{query.Busqueda.Trim()}%";
+            consulta = consulta.Where(x =>
+                EF.Functions.ILike(x.Producto.Nombre, patron) ||
+                (x.Producto.Descripcion != null && EF.Functions.ILike(x.Producto.Descripcion, patron)));
         }
 
         if (!string.IsNullOrWhiteSpace(query.Categoria))
         {
             var slug = query.Categoria.Trim().ToLower();
-            productos = productos.Where(p => p.Categoria.Slug == slug);
+            consulta = consulta.Where(x => x.Producto.Categoria.Slug == slug);
         }
 
         if (!string.IsNullOrWhiteSpace(query.Genero) &&
             Enum.TryParse<Genero>(query.Genero, ignoreCase: true, out var genero))
         {
-            productos = productos.Where(p => p.Genero == genero);
+            consulta = consulta.Where(x => x.Producto.Genero == genero);
         }
 
         if (!string.IsNullOrWhiteSpace(query.Talle))
         {
             var talle = query.Talle.Trim();
-            productos = productos.Where(p => p.Variantes.Any(v => v.Activo && v.Talle == talle));
+            consulta = consulta.Where(x => x.Producto.Variantes.Any(v => v.Activo && v.Talle == talle));
         }
 
         if (!string.IsNullOrWhiteSpace(query.Color))
         {
             var color = query.Color.Trim();
-            productos = productos.Where(p => p.Variantes.Any(v => v.Activo && v.Color == color));
+            consulta = consulta.Where(x => x.Producto.Variantes.Any(v => v.Activo && v.Color == color));
         }
 
         // El precio se compara contra el precio final (con descuento aplicado).
         if (query.PrecioMin.HasValue)
         {
             var minimo = query.PrecioMin.Value;
-            productos = productos.Where(p => p.Precio * (100 - p.DescuentoPorcentaje) / 100m >= minimo);
+            consulta = consulta.Where(x => x.PrecioFinal >= minimo);
         }
 
         if (query.PrecioMax.HasValue)
         {
             var maximo = query.PrecioMax.Value;
-            productos = productos.Where(p => p.Precio * (100 - p.DescuentoPorcentaje) / 100m <= maximo);
+            consulta = consulta.Where(x => x.PrecioFinal <= maximo);
         }
 
         if (query.Oferta == true)
         {
-            productos = productos.Where(p => p.DescuentoPorcentaje > 0);
+            consulta = consulta.Where(x => x.Producto.DescuentoPorcentaje > 0);
         }
 
-        productos = (query.Orden?.Trim().ToLower()) switch
+        consulta = (query.Orden?.Trim().ToLower()) switch
         {
-            "precio-asc" => productos.OrderBy(p => p.Precio * (100 - p.DescuentoPorcentaje) / 100m),
-            "precio-desc" => productos.OrderByDescending(p => p.Precio * (100 - p.DescuentoPorcentaje) / 100m),
-            "nombre" => productos.OrderBy(p => p.Nombre),
-            "recientes" => productos.OrderByDescending(p => p.FechaCreacion),
-            _ => productos.OrderByDescending(p => p.Destacado).ThenByDescending(p => p.FechaCreacion)
+            "precio-asc" => consulta.OrderBy(x => x.PrecioFinal),
+            "precio-desc" => consulta.OrderByDescending(x => x.PrecioFinal),
+            "nombre" => consulta.OrderBy(x => x.Producto.Nombre),
+            "recientes" => consulta.OrderByDescending(x => x.Producto.FechaCreacion),
+            _ => consulta.OrderByDescending(x => x.Producto.Destacado).ThenByDescending(x => x.Producto.FechaCreacion)
         };
 
-        var total = await productos.CountAsync(cancellationToken);
+        var total = await consulta.CountAsync(cancellationToken);
 
-        var filas = await productos
+        var filas = await consulta
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
-            .Select(p => new
+            .Select(x => new
             {
-                p.Id,
-                p.Nombre,
-                p.Slug,
-                Categoria = p.Categoria.Nombre,
-                p.Genero,
-                p.Precio,
-                p.DescuentoPorcentaje,
-                Imagen = p.Imagenes.OrderBy(i => i.Orden).Select(i => i.Url).FirstOrDefault(),
-                StockTotal = p.Variantes.Where(v => v.Activo).Sum(v => (int?)v.Stock) ?? 0,
-                Disponible = p.Variantes.Any(v => v.Activo && v.Stock > 0),
-                Puntaje = p.Resenas.Where(r => r.Aprobada).Select(r => (double?)r.Puntaje).Average() ?? 0,
-                Cantidad = p.Resenas.Count(r => r.Aprobada)
+                x.Producto.Id,
+                x.Producto.Nombre,
+                x.Producto.Slug,
+                Categoria = x.Producto.Categoria.Nombre,
+                x.Producto.Genero,
+                x.Producto.Precio,
+                x.Producto.DescuentoPorcentaje,
+                x.PrecioFinal,
+                Imagen = x.Producto.Imagenes.OrderBy(i => i.Orden).Select(i => i.Url).FirstOrDefault(),
+                StockTotal = x.Producto.Variantes.Where(v => v.Activo).Sum(v => (int?)v.Stock) ?? 0,
+                Disponible = x.Producto.Variantes.Any(v => v.Activo && v.Stock > 0),
+                Puntaje = x.Producto.Resenas.Where(r => r.Aprobada).Select(r => (double?)r.Puntaje).Average() ?? 0,
+                Cantidad = x.Producto.Resenas.Count(r => r.Aprobada)
             })
             .ToListAsync(cancellationToken);
 
@@ -124,7 +136,7 @@ public sealed class CatalogoService : ICatalogoService
                 f.Categoria,
                 f.Genero.ToString(),
                 f.Precio,
-                Math.Round(f.Precio * (100 - f.DescuentoPorcentaje) / 100m, 2, MidpointRounding.AwayFromZero),
+                Math.Round(f.PrecioFinal, 2, MidpointRounding.AwayFromZero),
                 f.DescuentoPorcentaje,
                 f.DescuentoPorcentaje > 0,
                 f.Imagen,
@@ -182,10 +194,7 @@ public sealed class CatalogoService : ICatalogoService
             .Select(v =>
             {
                 var precioLista = v.PrecioOverride ?? producto.Precio;
-                var precioFinal = Math.Round(
-                    precioLista * (100 - producto.DescuentoPorcentaje) / 100m,
-                    2,
-                    MidpointRounding.AwayFromZero);
+                var precioFinal = Producto.CalcularPrecioFinal(precioLista, producto.DescuentoPorcentaje);
                 return new VarianteDto(v.Id, v.Talle, v.Color, v.Sku, precioLista, precioFinal, v.Stock, v.Stock > 0);
             })
             .ToList();
@@ -209,7 +218,7 @@ public sealed class CatalogoService : ICatalogoService
             producto.Categoria.Nombre,
             producto.Genero.ToString(),
             producto.Precio,
-            Math.Round(producto.Precio * (100 - producto.DescuentoPorcentaje) / 100m, 2, MidpointRounding.AwayFromZero),
+            producto.PrecioFinal,
             producto.DescuentoPorcentaje,
             producto.DescuentoPorcentaje > 0,
             imagenes,

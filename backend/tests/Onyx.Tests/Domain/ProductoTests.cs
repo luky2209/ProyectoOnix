@@ -39,4 +39,24 @@ public class ProductoTests
         Assert.False(new Producto { DescuentoPorcentaje = 0 }.EnOferta);
         Assert.True(new Producto { DescuentoPorcentaje = 1 }.EnOferta);
     }
+
+    [Fact]
+    public void CalcularPrecioFinal_EsLaUnicaFuenteDeLaFormula()
+    {
+        var producto = new Producto { Precio = 20000m, DescuentoPorcentaje = 15 };
+
+        Assert.Equal(Producto.CalcularPrecioFinal(20000m, 15), producto.PrecioFinal);
+    }
+
+    [Fact]
+    public void CalcularPrecioFinal_SinDescuento_DevuelveElPrecioDeLista()
+    {
+        Assert.Equal(9999.99m, Producto.CalcularPrecioFinal(9999.99m, 0));
+    }
+
+    [Fact]
+    public void CalcularPrecioFinal_ConDescuentoCien_EsCero()
+    {
+        Assert.Equal(0m, Producto.CalcularPrecioFinal(19999m, 100));
+    }
 }

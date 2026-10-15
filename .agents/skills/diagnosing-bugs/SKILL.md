@@ -9,6 +9,34 @@ A discipline for hard bugs. Skip phases only when explicitly justified.
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) to get a clear mental model of the relevant modules, and check ADRs in the area you're touching.
 
+## Regla de oro: arreglar de raiz, nunca parchear
+
+> Regla dura del proyecto ONIX. Aplica a **todo** cambio, no solo a bugs.
+
+El sistema quiere escalar. Un parche que tapa el sintoma hoy se convierte en deuda
+que revienta cuando el sistema crece. **Esta prohibido parchear.**
+
+Un *parche* es cualquier cambio que hace desaparecer el sintoma sin eliminar la causa.
+Ejemplos que NO se aceptan:
+
+- Envolver la linea que falla en un `try/catch` que se traga la excepcion.
+- Agregar un `if` especial para "el caso que rompe" en vez de corregir la logica.
+- Duplicar una formula o validacion en otro lugar "para que coincida".
+- Silenciar un warning, un test o `#nullable` sin arreglar la causa.
+- Subir un timeout, un limite o un `retry` para tapar una condicion de carrera.
+- Dejar el estado inconsistente y "limpiarlo despues" con otro proceso.
+
+Antes de dar algo por arreglado, respondé por escrito:
+
+1. **Causa raiz**: que condicion del *diseno* produjo el sintoma (no donde se ve, sino por que pasa).
+2. **Arreglo de raiz**: que cambie en el diseno para que el sintoma no pueda volver.
+3. **Prueba**: como se demuestra que quedo arreglado (test rojo→verde, o reproduccion en vivo).
+4. **Blast radius**: que otras partes comparten la misma causa y si hay que arreglarlas tambien.
+
+Si no podes nombrar la causa raiz, todavia no entendiste el bug: volvé a la Fase 1
+(construir el loop) en vez de aplicar un parche. Si el arreglo de raiz es grande,
+hacelo igual (o explicá y coordiná): nunca elijas el parche por comodidad.
+
 ## Redact
 
 This skill has you show commands, outputs and captured artifacts. **Redact every secret first**: write `<REDACTED>` in its place. Build loops against env vars, so the credential stays in the environment rather than in what you show. Captured artifacts carry auth headers: quote only the lines that carry the signal.

@@ -37,7 +37,7 @@ ProyectoPaginaWeb/
 - [x] Estructura del repositorio y solución backend
 - [x] Frontend base con Vite + React + TypeScript
 - [x] Modelo de dominio completo y base de datos PostgreSQL con migraciones (Fase 1)
-- [x] Autenticación y roles: Argon2id, JWT + refresh rotativo, verificación de email (Fase 1)
+- [x] Autenticación y roles: Argon2id, JWT + refresh rotativo con detección de reuso, verificación de email operativa (Fase 1)
 - [x] Catálogo: productos, variantes, imágenes, búsqueda y filtros (Fase 2)
 - [ ] Carrito, cupones y checkout simulado (Fase 3)
 - [ ] Panel de administración, reseñas y contacto (Fase 4)
@@ -47,6 +47,11 @@ ProyectoPaginaWeb/
 
 1. **Base de datos:** tener PostgreSQL 17 corriendo (base `onyx_db`). La cadena de conexión
    vive en user-secrets del proyecto `Onyx.Api` (clave `ConnectionStrings:Onyx`).
+   También hay que definir el secreto de firma de JWT (clave `Jwt:SecretKey`, mínimo 32
+   caracteres). La API **no arranca** sin él:
+   ```powershell
+   dotnet user-secrets set "Jwt:SecretKey" "<una-clave-larga-y-secreta>" --project backend/src/Onyx.Api
+   ```
 2. **API:**
    ```powershell
    cd backend

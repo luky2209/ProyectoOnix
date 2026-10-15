@@ -13,6 +13,7 @@ public class JwtOptions
     public string Audience { get; set; } = string.Empty;
 
     [Required]
+    [MinLength(32, ErrorMessage = "Jwt:SecretKey debe tener al menos 32 caracteres.")]
     public string SecretKey { get; set; } = string.Empty;
 
     public int AccessTokenExpirationMinutes { get; set; } = 15;

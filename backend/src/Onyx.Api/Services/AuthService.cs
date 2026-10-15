@@ -13,105 +13,79 @@ public sealed class AuthService : IAuthService
     private readonly OnyxDbContext _context;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ITokenService _tokenService;
+    private readonly IEmailSender _emailSender;
     private readonly AuthOptions _authOptions;
 
     public AuthService(
         OnyxDbContext context,
         IPasswordHasher passwordHasher,
         ITokenService tokenService,
+        IEmailSender emailSender,
         IOptions<AuthOptions> authOptions)
     {
         _context = context;
         _passwordHasher = passwordHasher;
         _tokenService = tokenService;
+        _emailSender = emailSender;
         _authOptions = authOptions.Value;
     }
 
-    public async Task<AuthResponse> RegisterAsync(RegisterRequest request, string? ipAddress, CancellationToken cancellationToken)
+    private int RefreshTokenDias =>
+        _authOptions.RefreshTokenExpirationDays > 0 ? _authOptions.RefreshTokenExpirationDays : 7;
+
+    public async Task<ResultadoAuth> RegisterAsync(RegisterRequest request, string? ipAddress, CancellationToken cancellationToken)
     {
         if (await _context.Usuarios.AnyAsync(u => u.Email == request.Email, cancellationToken))
         {
-            throw new InvalidOperationException("El email ya se encuentra registrado.");
+            return ResultadoAuth.Falla(CodigoResultadoAuth.EmailYaRegistrado);
         }
 
-        var passwordHash = _passwordHasher.Hash(request.Password);
         var verificationToken = Guid.NewGuid().ToString("N");
-        var expiration = DateTime.UtcNow.AddMinutes(_authOptions.EmailVerificationTokenExpirationMinutes);
 
         var usuario = new Usuario
         {
             Email = request.Email,
-            PasswordHash = passwordHash,
+            PasswordHash = _passwordHasher.Hash(request.Password),
             Nombre = request.Nombre,
             Apellido = request.Apellido,
             Rol = RolUsuario.Cliente,
             Activo = true,
             EmailVerificado = false,
             TokenVerificacionEmail = verificationToken,
-            TokenVerificacionExpira = expiration,
+            TokenVerificacionExpira = DateTime.UtcNow.AddMinutes(_authOptions.EmailVerificationTokenExpirationMinutes),
             FechaCreacion = DateTime.UtcNow
         };
 
         _context.Usuarios.Add(usuario);
 
-        await _context.RegistrosAuditoria.AddAsync(new RegistroAuditoria
-        {
-            UsuarioId = usuario.Id,
-            UsuarioEmail = usuario.Email,
-            Accion = "Usuario.Registrar",
-            Entidad = "Usuario",
-            EntidadId = usuario.Id.ToString(),
-            Ip = ipAddress,
-            Fecha = DateTime.UtcNow
-        }, cancellationToken);
-
+        // Usuario, refresh token y auditoria se guardan en una sola transaccion.
+        var refreshToken = await CrearRefreshTokenAsync(usuario.Id, ipAddress, cancellationToken);
+        await AgregarAuditoriaAsync(usuario.Id, usuario.Email, "Usuario.Registrar", ipAddress, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
-        var refreshToken = _tokenService.GenerateRefreshToken();
-        var refreshTokenHash = _tokenService.HashToken(refreshToken);
+        await EnviarVerificacionAsync(usuario, verificationToken, cancellationToken);
 
-        await _context.RefreshTokens.AddAsync(new RefreshToken
-        {
-            UsuarioId = usuario.Id,
-            TokenHash = refreshTokenHash,
-            Expira = DateTime.UtcNow.AddDays(_authOptions.RefreshTokenExpirationDays > 0 ? _authOptions.RefreshTokenExpirationDays : 7),
-            Creado = DateTime.UtcNow,
-            CreadoPorIp = ipAddress
-        }, cancellationToken);
-
-        await _context.SaveChangesAsync(cancellationToken);
-
-        var accessToken = _tokenService.GenerateAccessToken(usuario.Id, usuario.Email, usuario.Rol.ToString());
-
-        return new AuthResponse(
-            accessToken,
-            refreshToken,
-            usuario.Id.ToString(),
-            usuario.Email,
-            usuario.NombreCompleto,
-            usuario.Rol.ToString()
-        );
+        return ResultadoAuth.Ok(CrearRespuesta(usuario, refreshToken));
     }
 
-    public async Task<AuthResponse> LoginAsync(LoginRequest request, string? ipAddress, CancellationToken cancellationToken)
+    public async Task<ResultadoAuth> LoginAsync(LoginRequest request, string? ipAddress, CancellationToken cancellationToken)
     {
         var usuario = await _context.Usuarios
             .FirstOrDefaultAsync(u => u.Email == request.Email, cancellationToken);
 
         if (usuario is null || !usuario.Activo)
         {
-            await RegistrarAuditoriaAsync(null, request.Email, "Login.Fallido", ipAddress, cancellationToken);
-            throw new UnauthorizedAccessException("Credenciales invalidas.");
+            await AuditarYGuardarAsync(null, request.Email, "Login.Fallido", ipAddress, cancellationToken);
+            return ResultadoAuth.Falla(CodigoResultadoAuth.CredencialesInvalidas);
         }
 
         if (usuario.BloqueadoHasta.HasValue && usuario.BloqueadoHasta.Value > DateTime.UtcNow)
         {
-            await RegistrarAuditoriaAsync(usuario.Id, usuario.Email, "Login.Bloqueado", ipAddress, cancellationToken);
-            throw new UnauthorizedAccessException("La cuenta se encuentra bloqueada temporalmente.");
+            await AuditarYGuardarAsync(usuario.Id, usuario.Email, "Login.Bloqueado", ipAddress, cancellationToken);
+            return ResultadoAuth.Falla(CodigoResultadoAuth.CuentaBloqueada);
         }
 
-        var passwordValid = _passwordHasher.Verify(usuario.PasswordHash, request.Password);
-        if (!passwordValid)
+        if (!_passwordHasher.Verify(usuario.PasswordHash, request.Password))
         {
             usuario.IntentosFallidos++;
             if (usuario.IntentosFallidos >= _authOptions.MaxFailedLoginAttempts)
@@ -119,102 +93,89 @@ public sealed class AuthService : IAuthService
                 usuario.BloqueadoHasta = DateTime.UtcNow.AddMinutes(_authOptions.LockoutMinutes);
                 usuario.IntentosFallidos = 0;
             }
-            _context.Usuarios.Update(usuario);
-            await RegistrarAuditoriaAsync(usuario.Id, usuario.Email, "Login.Fallido", ipAddress, cancellationToken);
+            usuario.FechaActualizacion = DateTime.UtcNow;
+
+            await AgregarAuditoriaAsync(usuario.Id, usuario.Email, "Login.Fallido", ipAddress, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
-            throw new UnauthorizedAccessException("Credenciales invalidas.");
+            return ResultadoAuth.Falla(CodigoResultadoAuth.CredencialesInvalidas);
         }
 
         usuario.IntentosFallidos = 0;
         usuario.BloqueadoHasta = null;
-        _context.Usuarios.Update(usuario);
+        usuario.FechaActualizacion = DateTime.UtcNow;
 
-        var refreshToken = _tokenService.GenerateRefreshToken();
-        var refreshTokenHash = _tokenService.HashToken(refreshToken);
-
-        await _context.RefreshTokens.AddAsync(new RefreshToken
-        {
-            UsuarioId = usuario.Id,
-            TokenHash = refreshTokenHash,
-            Expira = DateTime.UtcNow.AddDays(_authOptions.RefreshTokenExpirationDays > 0 ? _authOptions.RefreshTokenExpirationDays : 7),
-            Creado = DateTime.UtcNow,
-            CreadoPorIp = ipAddress
-        }, cancellationToken);
-
-        await RegistrarAuditoriaAsync(usuario.Id, usuario.Email, "Login.Exitoso", ipAddress, cancellationToken);
+        var refreshToken = await CrearRefreshTokenAsync(usuario.Id, ipAddress, cancellationToken);
+        await AgregarAuditoriaAsync(usuario.Id, usuario.Email, "Login.Exitoso", ipAddress, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
-        var accessToken = _tokenService.GenerateAccessToken(usuario.Id, usuario.Email, usuario.Rol.ToString());
-
-        return new AuthResponse(
-            accessToken,
-            refreshToken,
-            usuario.Id.ToString(),
-            usuario.Email,
-            usuario.NombreCompleto,
-            usuario.Rol.ToString()
-        );
+        return ResultadoAuth.Ok(CrearRespuesta(usuario, refreshToken));
     }
 
-    public async Task<AuthResponse> RefreshTokenAsync(string refreshToken, string? ipAddress, CancellationToken cancellationToken)
+    public async Task<ResultadoAuth> RefreshTokenAsync(string refreshToken, string? ipAddress, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(refreshToken))
         {
-            throw new UnauthorizedAccessException("Refresh token invalido.");
+            return ResultadoAuth.Falla(CodigoResultadoAuth.RefreshTokenInvalido);
         }
-
-        var refreshTokenHash = _tokenService.HashToken(refreshToken);
 
         var storedToken = await _context.RefreshTokens
             .Include(rt => rt.Usuario)
-            .FirstOrDefaultAsync(rt => rt.TokenHash == refreshTokenHash, cancellationToken);
+            .FirstOrDefaultAsync(rt => rt.TokenHash == _tokenService.HashToken(refreshToken), cancellationToken);
 
         if (storedToken is null)
         {
-            throw new UnauthorizedAccessException("Refresh token invalido.");
+            return ResultadoAuth.Falla(CodigoResultadoAuth.RefreshTokenInvalido);
         }
 
-        if (!storedToken.Activo)
+        // Reuso: un token ya revocado no deberia volver a usarse. Si ocurre, la
+        // sesion pudo haber sido robada: se revocan TODOS los tokens del usuario.
+        if (storedToken.Revocado is not null)
         {
-            await RegistrarAuditoriaAsync(storedToken.UsuarioId, storedToken.Usuario?.Email, "RefreshToken.Revocado", ipAddress, cancellationToken);
-            throw new UnauthorizedAccessException("Refresh token revocado o expirado.");
+            await RevocarTodosLosTokensAsync(storedToken.UsuarioId, cancellationToken);
+            await AgregarAuditoriaAsync(storedToken.UsuarioId, storedToken.Usuario?.Email, "RefreshToken.Reuso", ipAddress, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            return ResultadoAuth.Falla(CodigoResultadoAuth.RefreshTokenInvalido);
+        }
+
+        if (DateTime.UtcNow >= storedToken.Expira)
+        {
+            return ResultadoAuth.Falla(CodigoResultadoAuth.RefreshTokenInvalido);
         }
 
         var usuario = storedToken.Usuario;
         if (usuario is null || !usuario.Activo)
         {
-            throw new UnauthorizedAccessException("Usuario inactivo.");
+            return ResultadoAuth.Falla(CodigoResultadoAuth.UsuarioInactivo);
         }
 
-        var newRefreshToken = _tokenService.GenerateRefreshToken();
-        var newRefreshTokenHash = _tokenService.HashToken(newRefreshToken);
+        var nuevoRefreshToken = _tokenService.GenerateRefreshToken();
+        var nuevoHash = _tokenService.HashToken(nuevoRefreshToken);
 
-        storedToken.Revocado = DateTime.UtcNow;
-        storedToken.ReemplazadoPorTokenHash = newRefreshTokenHash;
-        _context.RefreshTokens.Update(storedToken);
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
-        await _context.RefreshTokens.AddAsync(new RefreshToken
+        // Revocado condicional (compare-and-set): si otra peticion ya lo revoco,
+        // ninguna fila se actualiza y lo tratamos como reuso.
+        var filasRevocadas = await _context.RefreshTokens
+            .Where(rt => rt.Id == storedToken.Id && rt.Revocado == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(rt => rt.Revocado, DateTime.UtcNow)
+                .SetProperty(rt => rt.ReemplazadoPorTokenHash, nuevoHash), cancellationToken);
+
+        if (filasRevocadas == 0)
         {
-            UsuarioId = usuario.Id,
-            TokenHash = newRefreshTokenHash,
-            Expira = DateTime.UtcNow.AddDays(_authOptions.RefreshTokenExpirationDays > 0 ? _authOptions.RefreshTokenExpirationDays : 7),
-            Creado = DateTime.UtcNow,
-            CreadoPorIp = ipAddress
-        }, cancellationToken);
+            await RevocarTodosLosTokensAsync(usuario.Id, cancellationToken);
+            await AgregarAuditoriaAsync(usuario.Id, usuario.Email, "RefreshToken.Reuso", ipAddress, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return ResultadoAuth.Falla(CodigoResultadoAuth.RefreshTokenInvalido);
+        }
 
-        await RegistrarAuditoriaAsync(usuario.Id, usuario.Email, "RefreshToken.Rotado", ipAddress, cancellationToken);
+        await AgregarRefreshTokenAsync(usuario.Id, nuevoRefreshToken, ipAddress, cancellationToken);
+        await AgregarAuditoriaAsync(usuario.Id, usuario.Email, "RefreshToken.Rotado", ipAddress, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
-        var accessToken = _tokenService.GenerateAccessToken(usuario.Id, usuario.Email, usuario.Rol.ToString());
-
-        return new AuthResponse(
-            accessToken,
-            newRefreshToken,
-            usuario.Id.ToString(),
-            usuario.Email,
-            usuario.NombreCompleto,
-            usuario.Rol.ToString()
-        );
+        return ResultadoAuth.Ok(CrearRespuesta(usuario, nuevoRefreshToken));
     }
 
     public async Task LogoutAsync(string refreshToken, string? ipAddress, CancellationToken cancellationToken)
@@ -224,21 +185,18 @@ public sealed class AuthService : IAuthService
             return;
         }
 
-        var refreshTokenHash = _tokenService.HashToken(refreshToken);
-
         var storedToken = await _context.RefreshTokens
             .Include(rt => rt.Usuario)
-            .FirstOrDefaultAsync(rt => rt.TokenHash == refreshTokenHash, cancellationToken);
+            .FirstOrDefaultAsync(rt => rt.TokenHash == _tokenService.HashToken(refreshToken), cancellationToken);
 
-        if (storedToken is null || !storedToken.Activo)
+        if (storedToken is null || storedToken.Revocado is not null)
         {
             return;
         }
 
         storedToken.Revocado = DateTime.UtcNow;
-        _context.RefreshTokens.Update(storedToken);
 
-        await RegistrarAuditoriaAsync(storedToken.UsuarioId, storedToken.Usuario?.Email, "Logout", ipAddress, cancellationToken);
+        await AgregarAuditoriaAsync(storedToken.UsuarioId, storedToken.Usuario?.Email, "Logout", ipAddress, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
     }
 
@@ -270,15 +228,70 @@ public sealed class AuthService : IAuthService
         usuario.EmailVerificado = true;
         usuario.TokenVerificacionEmail = null;
         usuario.TokenVerificacionExpira = null;
-        _context.Usuarios.Update(usuario);
+        usuario.FechaActualizacion = DateTime.UtcNow;
 
-        await RegistrarAuditoriaAsync(usuario.Id, usuario.Email, "Email.Verificado", null, cancellationToken);
+        await AgregarAuditoriaAsync(usuario.Id, usuario.Email, "Email.Verificado", null, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
     }
 
-    private async Task RegistrarAuditoriaAsync(Guid? usuarioId, string? usuarioEmail, string accion, string? ipAddress, CancellationToken cancellationToken)
+    private AuthResponse CrearRespuesta(Usuario usuario, string refreshToken)
+    {
+        var accessToken = _tokenService.GenerateAccessToken(
+            usuario.Id,
+            usuario.Email,
+            usuario.Rol.ToString(),
+            usuario.NombreCompleto,
+            usuario.EmailVerificado);
+
+        return new AuthResponse(
+            accessToken,
+            refreshToken,
+            usuario.Id.ToString(),
+            usuario.Email,
+            usuario.NombreCompleto,
+            usuario.Rol.ToString());
+    }
+
+    private async Task<string> CrearRefreshTokenAsync(Guid usuarioId, string? ipAddress, CancellationToken cancellationToken)
+    {
+        var token = _tokenService.GenerateRefreshToken();
+        await AgregarRefreshTokenAsync(usuarioId, token, ipAddress, cancellationToken);
+        return token;
+    }
+
+    private async Task AgregarRefreshTokenAsync(Guid usuarioId, string token, string? ipAddress, CancellationToken cancellationToken)
+    {
+        await _context.RefreshTokens.AddAsync(new RefreshToken
+        {
+            UsuarioId = usuarioId,
+            TokenHash = _tokenService.HashToken(token),
+            Expira = DateTime.UtcNow.AddDays(RefreshTokenDias),
+            Creado = DateTime.UtcNow,
+            CreadoPorIp = ipAddress
+        }, cancellationToken);
+    }
+
+    private async Task RevocarTodosLosTokensAsync(Guid usuarioId, CancellationToken cancellationToken)
+    {
+        var activos = await _context.RefreshTokens
+            .Where(rt => rt.UsuarioId == usuarioId && rt.Revocado == null && rt.Expira > DateTime.UtcNow)
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in activos)
+        {
+            token.Revocado = DateTime.UtcNow;
+        }
+    }
+
+    private async Task EnviarVerificacionAsync(Usuario usuario, string token, CancellationToken cancellationToken)
+    {
+        var enlace = $"{_authOptions.FrontendOrigin.TrimEnd('/')}/verificar-email?token={token}";
+        await _emailSender.EnviarVerificacionEmailAsync(usuario.Email, usuario.Nombre, enlace, cancellationToken);
+    }
+
+    private async Task AgregarAuditoriaAsync(Guid? usuarioId, string? usuarioEmail, string accion, string? ipAddress, CancellationToken cancellationToken)
     {
         await _context.RegistrosAuditoria.AddAsync(new RegistroAuditoria
         {
@@ -289,5 +302,12 @@ public sealed class AuthService : IAuthService
             Ip = ipAddress,
             Fecha = DateTime.UtcNow
         }, cancellationToken);
+    }
+
+    /// <summary>Agrega y persiste la auditoria en el acto (para caminos que no guardan otra cosa).</summary>
+    private async Task AuditarYGuardarAsync(Guid? usuarioId, string? usuarioEmail, string accion, string? ipAddress, CancellationToken cancellationToken)
+    {
+        await AgregarAuditoriaAsync(usuarioId, usuarioEmail, accion, ipAddress, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
     }
 }

@@ -54,6 +54,7 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Message Chains**: long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
+- **Parche en vez de causa raiz**: the hunk hides the symptom instead of removing the cause (a swallowing `try/catch`, a special-case `if`, a duplicated formula, a silenced warning/test, a raised timeout to mask a race, "clean it up later" state). → find and fix the root cause; see the `diagnosing-bugs` skill ("Regla de oro").
 
 ### 4. Spawn both sub-agents in parallel
 

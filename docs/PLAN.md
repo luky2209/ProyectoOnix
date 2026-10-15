@@ -110,18 +110,18 @@ Documento maestro. Reúne todas las decisiones tomadas con el cliente para la ti
 ## 7. Seguridad (checklist)
 
 - [x] Contraseñas con **Argon2id** (nunca texto plano).
-- [x] **JWT** de acceso corto (15 min) + **refresh token** rotativo en cookie httpOnly.
-- [ ] Validación **doble**: cliente y servidor (FluentValidation) en todos los endpoints.
+- [x] **JWT** de acceso corto (15 min) + **refresh token** rotativo en cookie httpOnly/SameSite, con **detección de reuso**.
+- [x] Validación **doble**: cliente y servidor (FluentValidation) en todos los endpoints. *(Filtro global en el pipeline; hay que crear el validador por DTO.)*
 - [x] **EF Core** parametrizado → sin inyección SQL.
-- [ ] Protección **XSS** (escape por defecto de React + sanitización) y **CSRF** (SameSite + token).
-- [ ] **Content-Security-Policy** y cabeceras de seguridad.
-- [x] **Rate limiting** y **bloqueo temporal** tras N intentos fallidos de login.
+- [x] Protección **XSS** (escape por defecto de React; sin `dangerouslySetInnerHTML`) y **CSRF** (refresh en cookie `SameSite=Strict` + httpOnly).
+- [x] **Content-Security-Policy** y cabeceras de seguridad (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
+- [x] **Rate limiting** (global + específico de auth) y **bloqueo temporal** tras N intentos fallidos de login.
 - [ ] **Captcha** (Turnstile) en registro, login y contacto.
-- [x] **Verificación de email** al registrarse.
+- [x] **Verificación de email** al registrarse. *(Envío real por SMTP o link en consola; token con expiración.)*
 - [ ] Permisos verificados **siempre en el servidor** (nunca confiar en el front).
 - [ ] Subida de imágenes validada (tipo real, tamaño, nombre UUID).
-- [x] **Auditoría** de acciones sensibles (registro, login, refresh, verificación).
-- [x] Secretos en variables de entorno / user-secrets (nunca en el repo).
+- [x] **Auditoría** de acciones sensibles (registro, login, refresh, verificación, reuso de token).
+- [x] Secretos en variables de entorno / user-secrets (nunca en el repo). *(La app no arranca sin `Jwt:SecretKey` de 32+ caracteres.)*
 - [x] HTTPS/HSTS en producción; sin stack traces expuestos.
 - [ ] Backups de la base de datos.
 - [ ] Dependencias al día (`dotnet list package --vulnerable`, `npm audit`).

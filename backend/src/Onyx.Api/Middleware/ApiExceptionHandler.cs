@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Onyx.Domain.Common;
 
 namespace Onyx.Api.Middleware;
 
@@ -17,17 +18,20 @@ public class ApiExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
-        var (statusCode, title, detail) = GetMapping(exception, httpContext);
-        
-        if (statusCode >= 500)
+        var (statusCode, title, detail) = GetMapping(exception);
+
+        if (exception is ExcepcionDominio)
         {
-            _logger.LogError(exception, "Unhandled exception occurred while processing request {TraceId}", 
-                httpContext.TraceIdentifier);
+            // Regla de negocio esperada: no es un bug. Log conciso, sin stack trace.
+            _logger.LogWarning(
+                "Regla de negocio ({TraceId}): {Message}",
+                httpContext.TraceIdentifier,
+                exception.Message);
         }
         else
         {
-            _logger.LogWarning(exception, "Handled exception occurred while processing request {TraceId}: {Message}", 
-                httpContext.TraceIdentifier, exception.Message);
+            _logger.LogError(exception, "Unhandled exception occurred while processing request {TraceId}",
+                httpContext.TraceIdentifier);
         }
 
         var problem = new ProblemDetails
@@ -47,16 +51,19 @@ public class ApiExceptionHandler : IExceptionHandler
         return true;
     }
 
-    private static (int statusCode, string title, string detail) GetMapping(Exception exception, HttpContext httpContext)
+    // Solo se traducen las excepciones de dominio conocidas. Cualquier otra cosa
+    // es un error inesperado (500): no se "adivina" el status de excepciones
+    // genericas de .NET.
+    private static (int statusCode, string title, string detail) GetMapping(Exception exception)
     {
         return exception switch
         {
-            ArgumentException => (StatusCodes.Status400BadRequest, "Bad Request", exception.Message),
-            KeyNotFoundException => (StatusCodes.Status404NotFound, "Not Found", exception.Message),
-            InvalidOperationException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),
-            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized", exception.Message),
-            _ => (StatusCodes.Status500InternalServerError, "Internal Server Error", 
-                "An error occurred while processing your request. Please try again later.")
+            SolicitudInvalidaException => (StatusCodes.Status400BadRequest, "Bad Request", exception.Message),
+            AccesoDenegadoException => (StatusCodes.Status403Forbidden, "Forbidden", exception.Message),
+            NoEncontradoException => (StatusCodes.Status404NotFound, "Not Found", exception.Message),
+            ConflictoException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),
+            _ => (StatusCodes.Status500InternalServerError, "Internal Server Error",
+                "Ocurrio un error inesperado al procesar la solicitud.")
         };
     }
 
@@ -66,8 +73,10 @@ public class ApiExceptionHandler : IExceptionHandler
         {
             400 => "https://tools.ietf.org/html/rfc7231#section-6.5.1",
             401 => "https://tools.ietf.org/html/rfc7235#section-3.1",
+            403 => "https://tools.ietf.org/html/rfc7231#section-6.5.3",
             404 => "https://tools.ietf.org/html/rfc7231#section-6.5.4",
             409 => "https://tools.ietf.org/html/rfc7231#section-6.5.8",
+            423 => "https://tools.ietf.org/html/rfc4918#section-11.3",
             500 => "https://tools.ietf.org/html/rfc7231#section-6.6.1",
             _ => "https://tools.ietf.org/html/rfc7231#section-6.6.1"
         };
