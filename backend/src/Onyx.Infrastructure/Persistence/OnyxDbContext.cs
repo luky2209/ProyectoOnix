@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Onyx.Domain.Common;
 using Onyx.Domain.Entities;
 
 namespace Onyx.Infrastructure.Persistence;
@@ -239,6 +240,20 @@ public class OnyxDbContext : DbContext
                 .Property(item.Name)
                 .HasConversion<string>()
                 .HasMaxLength(50);
+        }
+
+        // ---------- Claves primarias: las genera SIEMPRE la aplicacion ----------
+        // EntidadBase asigna Guid.NewGuid() al construir cada entidad, asi que EF
+        // nunca debe "generar" el Id. Con ValueGeneratedNever, al agregar un hijo
+        // nuevo (variante, imagen, etc.) a la coleccion de un padre ya cargado, EF
+        // lo marca como Added e inserta. Si EF cree que el Id es generado por el
+        // almacen, al ver el Guid ya seteado asume que la fila existe, genera un
+        // UPDATE en vez de un INSERT y falla con DbUpdateConcurrencyException.
+        foreach (var entidad in b.Model.GetEntityTypes()
+                     .Where(t => typeof(EntidadBase).IsAssignableFrom(t.ClrType))
+                     .Select(t => t.ClrType))
+        {
+            b.Entity(entidad).Property(nameof(EntidadBase.Id)).ValueGeneratedNever();
         }
 
         b.HasSequence<long>("pedido_numero_seq").StartsAt(1);
