@@ -1,10 +1,21 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
 import { getAccessToken, setAccessToken, clearAccessToken } from "../lib/api/authToken";
-import { login as apiLogin, registrar as apiRegistrar, refresh as apiRefresh, logout as apiLogout, me as apiMe, type UsuarioAuth, type LoginRequest, type RegistrarRequest } from "../lib/api/auth";
+import {
+  login as apiLogin,
+  registrar as apiRegistrar,
+  refresh as apiRefresh,
+  logout as apiLogout,
+  me as apiMe,
+  type Usuario,
+  type LoginRequest,
+  type RegistrarRequest,
+} from "../lib/api/auth";
 
 type AuthContextType = {
-  usuario: UsuarioAuth | null;
+  usuario: Usuario | null;
   cargando: boolean;
+  esAdmin: boolean;
+  esEmpleado: boolean;
   login: (req: LoginRequest) => Promise<void>;
   registrar: (req: RegistrarRequest) => Promise<void>;
   logout: () => Promise<void>;
@@ -14,26 +25,31 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [cargando, setCargando] = useState(true);
+
+  /** Trae el perfil completo (incluye emailVerificado) y lo guarda. */
+  const cargarPerfil = useCallback(async () => {
+    const u = await apiMe();
+    setUsuario(u);
+  }, []);
 
   useEffect(() => {
     async function boot() {
       try {
+        // Al recargar, el access token vive solo en memoria: se pide uno nuevo
+        // usando la cookie httpOnly de refresh.
         if (!getAccessToken()) {
-          try {
-            const resp = await apiRefresh();
-            if (resp?.accessToken) {
-              setAccessToken(resp.accessToken);
-            }
-          } catch {
+          const resp = await apiRefresh();
+          if (resp?.accessToken) {
+            setAccessToken(resp.accessToken);
           }
         }
         if (getAccessToken()) {
-          const u = await apiMe();
-          setUsuario(u);
+          await cargarPerfil();
         }
       } catch {
+        // No hay sesion valida: arrancar como anonimo es el resultado esperado.
         clearAccessToken();
         setUsuario(null);
       } finally {
@@ -41,24 +57,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     boot();
-  }, []);
+  }, [cargarPerfil]);
 
   async function login(req: LoginRequest) {
     const resp = await apiLogin(req);
     setAccessToken(resp.accessToken);
-    setUsuario(resp.usuario);
+    await cargarPerfil();
   }
 
   async function registrar(req: RegistrarRequest) {
     const resp = await apiRegistrar(req);
     setAccessToken(resp.accessToken);
-    setUsuario(resp.usuario);
+    await cargarPerfil();
   }
 
   async function logout() {
     try {
       await apiLogout();
-    } catch {}
+    } catch {
+      // Aunque falle el aviso al servidor, la sesion local se cierra igual.
+    }
     clearAccessToken();
     setUsuario(null);
   }
@@ -66,21 +84,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function actualizarUsuario() {
     if (!getAccessToken()) return;
     try {
-      const u = await apiMe();
-      setUsuario(u);
+      await cargarPerfil();
     } catch {
       clearAccessToken();
       setUsuario(null);
     }
   }
 
+  const esAdmin = usuario?.rol === "Administrador";
+  const esEmpleado = usuario?.rol === "Empleado";
+
   return (
-    <AuthContext.Provider value={{ usuario, cargando, login, registrar, logout, actualizarUsuario }}>
+    <AuthContext.Provider
+      value={{ usuario, cargando, esAdmin, esEmpleado, login, registrar, logout, actualizarUsuario }}
+    >
       {children}
     </AuthContext.Provider>
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth debe usarse dentro de AuthProvider");

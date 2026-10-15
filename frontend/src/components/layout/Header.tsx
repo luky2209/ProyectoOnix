@@ -5,7 +5,7 @@ import { useAuth } from "../../contexts/AuthContext";
 
 export function Header() {
   const { totalItems } = useCart();
-  const { usuario, logout } = useAuth();
+  const { usuario, esAdmin, esEmpleado, logout } = useAuth();
 
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-bg-primary/95 backdrop-blur supports-[backdrop-filter]:bg-bg-primary/60">
@@ -27,9 +27,20 @@ export function Header() {
             >
               Ofertas
             </Link>
+            <Link
+              to="/contacto"
+              className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+            >
+              Contacto
+            </Link>
           </nav>
         </div>
         <div className="flex items-center gap-4">
+          {(esAdmin || esEmpleado) && (
+            <Link to="/admin" className="text-sm font-medium text-accent hover:opacity-80">
+              Panel
+            </Link>
+          )}
           <Link to="/carrito" className="relative text-text-secondary hover:text-text-primary">
             Carrito
             {totalItems > 0 && (

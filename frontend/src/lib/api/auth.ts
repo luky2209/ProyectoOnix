@@ -12,30 +12,36 @@ export type RegistrarRequest = {
   password: string;
 };
 
-export type UsuarioAuth = {
+/** Respuesta de login/registrar/refresh. El refresh token viaja en cookie httpOnly, nunca en el cuerpo. */
+export type AuthResponse = {
+  accessToken: string;
+  userId: string;
+  email: string;
+  nombreCompleto: string;
+  rol: string;
+};
+
+/** Perfil del usuario segun GET /api/auth/me. */
+export type Usuario = {
   id: string;
   email: string;
-  nombre: string;
-  apellido: string;
+  nombreCompleto: string;
   rol: string;
   emailVerificado: boolean;
 };
 
-export type LoginResponse = {
-  accessToken: string;
-  usuario: UsuarioAuth;
-};
+export type RolUsuario = "Cliente" | "Empleado" | "Administrador";
 
 export async function login(request: LoginRequest) {
-  return apiClient<LoginResponse>("/api/auth/login", { method: "POST", body: JSON.stringify(request) });
+  return apiClient<AuthResponse>("/api/auth/login", { method: "POST", body: JSON.stringify(request) });
 }
 
 export async function registrar(request: RegistrarRequest) {
-  return apiClient<LoginResponse>("/api/auth/register", { method: "POST", body: JSON.stringify(request) });
+  return apiClient<AuthResponse>("/api/auth/registrar", { method: "POST", body: JSON.stringify(request) });
 }
 
 export async function refresh() {
-  return apiClient<LoginResponse>("/api/auth/refresh", { method: "POST" });
+  return apiClient<AuthResponse>("/api/auth/refresh", { method: "POST" });
 }
 
 export async function logout() {
@@ -43,5 +49,9 @@ export async function logout() {
 }
 
 export async function me() {
-  return apiClient<UsuarioAuth>("/api/auth/me");
+  return apiClient<Usuario>("/api/auth/me");
+}
+
+export async function verificarEmail(token: string) {
+  return apiClient<string>(`/api/auth/verificar-email?token=${encodeURIComponent(token)}`);
 }

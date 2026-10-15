@@ -32,12 +32,10 @@ public static class CatalogoSeeder
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        if (await db.Productos.AnyAsync(cancellationToken))
-        {
-            return;
-        }
-
         var ahora = DateTime.UtcNow;
+
+        // Los cupones se siembran aparte de los productos: una base ya poblada de
+        // productos igual debe recibir los cupones demo (siembra por seccion).
         if (!await db.Cupones.AnyAsync(cancellationToken))
         {
             db.Cupones.AddRange(
@@ -61,6 +59,13 @@ public static class CatalogoSeeder
                     Descripcion = "$5000 de descuento sobre $25000",
                     FechaCreacion = ahora
                 });
+
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        if (await db.Productos.AnyAsync(cancellationToken))
+        {
+            return;
         }
 
         var productos = new List<Producto>();

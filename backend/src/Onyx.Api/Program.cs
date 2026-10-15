@@ -43,10 +43,21 @@ builder.Services.AddDbContext<OnyxDbContext>(options =>
            .UseSnakeCaseNamingConvention());
 
 builder.Services.AddScoped<IPasswordHasher, Argon2PasswordHasher>();
+builder.Services.AddScoped<IEmailSender, EmailSender>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICatalogoService, CatalogoService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
+builder.Services.AddScoped<IResenaService, ResenaService>();
+builder.Services.AddScoped<IUploadService, UploadService>();
+builder.Services.AddScoped<IAuditoriaService, AuditoriaService>();
+builder.Services.AddScoped<IContactoService, ContactoService>();
+builder.Services.AddScoped<IAdminProductosService, AdminProductosService>();
+builder.Services.AddScoped<IAdminCuponesService, AdminCuponesService>();
+builder.Services.AddScoped<IAdminPedidosService, AdminPedidosService>();
+builder.Services.AddScoped<IAdminUsuariosService, AdminUsuariosService>();
+builder.Services.AddScoped<IAdminResenasService, AdminResenasService>();
+builder.Services.AddScoped<IAdminMensajesService, AdminMensajesService>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 

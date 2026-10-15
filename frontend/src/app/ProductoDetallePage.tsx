@@ -5,7 +5,9 @@ import { formatearFecha, formatearPrecio } from "../lib/format";
 import { cn } from "../lib/utils";
 import { Estrellas } from "../components/catalogo/Estrellas";
 import { ImagenProducto } from "../components/catalogo/ImagenProducto";
+import { FormResena, AvisoIniciarSesionParaResenar } from "../components/catalogo/FormResena";
 import { useCart } from "../contexts/CartContext";
+import { useAuth } from "../contexts/AuthContext";
 
 export function ProductoDetallePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -22,6 +24,7 @@ export function ProductoDetallePage() {
   const [cantidad, setCantidad] = useState(1);
   const [agregado, setAgregado] = useState(false);
   const { agregar } = useCart();
+  const { usuario } = useAuth();
 
   useEffect(() => {
     if (!slug) {
@@ -357,6 +360,12 @@ export function ProductoDetallePage() {
               </li>
             ))}
           </ul>
+        )}
+
+        {usuario ? (
+          <FormResena productoId={producto.id} />
+        ) : (
+          <AvisoIniciarSesionParaResenar />
         )}
       </section>
     </div>

@@ -22,6 +22,8 @@ namespace Onyx.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("pedido_numero_seq");
+
             modelBuilder.Entity("Onyx.Domain.Entities.Categoria", b =>
                 {
                     b.Property<Guid>("Id")
@@ -110,15 +112,41 @@ namespace Onyx.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("codigo");
 
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("descripcion");
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha_creacion");
+
+                    b.Property<DateTime?>("FechaExpiracion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_expiracion");
+
+                    b.Property<DateTime?>("FechaInicio")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_inicio");
+
+                    b.Property<decimal>("MontoMinimo")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("monto_minimo");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("tipo");
+
+                    b.Property<int>("UsosActuales")
+                        .HasColumnType("integer")
+                        .HasColumnName("usos_actuales");
+
+                    b.Property<int?>("UsosMaximos")
+                        .HasColumnType("integer")
+                        .HasColumnName("usos_maximos");
 
                     b.Property<decimal>("Valor")
                         .HasPrecision(18, 2)
@@ -677,14 +705,16 @@ namespace Onyx.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<bool>("Aprobada")
-                        .HasColumnType("boolean")
-                        .HasColumnName("aprobada");
-
                     b.Property<string>("Comentario")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("comentario");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("estado");
 
                     b.Property<DateTime>("Fecha")
                         .HasColumnType("timestamp with time zone")

@@ -116,11 +116,11 @@ Documento maestro. Reúne todas las decisiones tomadas con el cliente para la ti
 - [x] Protección **XSS** (escape por defecto de React; sin `dangerouslySetInnerHTML`) y **CSRF** (refresh en cookie `SameSite=Strict` + httpOnly).
 - [x] **Content-Security-Policy** y cabeceras de seguridad (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 - [x] **Rate limiting** (global + específico de auth) y **bloqueo temporal** tras N intentos fallidos de login.
-- [ ] **Captcha** (Turnstile) en registro, login y contacto.
+- [ ] **Captcha** (Turnstile) en registro, login y contacto. *(Modo offline con honeypot ya activo en contacto; falta conectar Turnstile real.)*
 - [x] **Verificación de email** al registrarse. *(Envío real por SMTP o link en consola; token con expiración.)*
-- [ ] Permisos verificados **siempre en el servidor** (nunca confiar en el front).
-- [ ] Subida de imágenes validada (tipo real, tamaño, nombre UUID).
-- [x] **Auditoría** de acciones sensibles (registro, login, refresh, verificación, reuso de token).
+- [x] Permisos verificados **siempre en el servidor** (nunca confiar en el front). *(Cada controller declara `[Authorize(Roles = ...)]`.)*
+- [x] Subida de imágenes validada (tipo real por magic bytes, tamaño máximo y nombre UUID).
+- [x] **Auditoría** de acciones sensibles (registro, login, refresh, verificación, reuso de token y acciones de administración: productos, cupones, pedidos, usuarios, reseñas, mensajes).
 - [x] Secretos en variables de entorno / user-secrets (nunca en el repo). *(La app no arranca sin `Jwt:SecretKey` de 32+ caracteres.)*
 - [x] HTTPS/HSTS en producción; sin stack traces expuestos.
 - [ ] Backups de la base de datos.
@@ -130,11 +130,11 @@ Documento maestro. Reúne todas las decisiones tomadas con el cliente para la ti
 
 ## 8. Fases de implementación
 
-1. **Base y seguridad:** repositorio, base de datos + migraciones, entidades, autenticación con roles, captcha, verificación de email.
-2. **Catálogo:** productos, variantes, imágenes, búsqueda y filtros.
-3. **Carrito y compra:** carrito, cupones, descuentos, checkout simulado, pedidos.
-4. **Administración:** panel admin completo, reseñas, contacto, auditoría.
-5. **Cierre:** hardening de seguridad, tests, documentación y guía de despliegue.
+1. **Base y seguridad:** repositorio, base de datos + migraciones, entidades, autenticación con roles, captcha, verificación de email. *(Completada salvo captcha real.)*
+2. **Catálogo:** productos, variantes, imágenes, búsqueda y filtros. *(Completada.)*
+3. **Carrito y compra:** carrito, cupones, descuentos, checkout simulado, pedidos. *(Completada.)*
+4. **Administración:** panel admin completo, reseñas, contacto, auditoría. *(Completada.)*
+5. **Cierre:** hardening de seguridad, tests, documentación y guía de despliegue. *(Pendiente.)*
 
 ---
 

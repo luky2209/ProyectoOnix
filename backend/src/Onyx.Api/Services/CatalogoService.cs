@@ -123,8 +123,8 @@ public sealed class CatalogoService : ICatalogoService
                 Imagen = x.Producto.Imagenes.OrderBy(i => i.Orden).Select(i => i.Url).FirstOrDefault(),
                 StockTotal = x.Producto.Variantes.Where(v => v.Activo).Sum(v => (int?)v.Stock) ?? 0,
                 Disponible = x.Producto.Variantes.Any(v => v.Activo && v.Stock > 0),
-                Puntaje = x.Producto.Resenas.Where(r => r.Aprobada).Select(r => (double?)r.Puntaje).Average() ?? 0,
-                Cantidad = x.Producto.Resenas.Count(r => r.Aprobada)
+                Puntaje = x.Producto.Resenas.Where(r => r.Estado == EstadoResena.Aprobada).Select(r => (double?)r.Puntaje).Average() ?? 0,
+                Cantidad = x.Producto.Resenas.Count(r => r.Estado == EstadoResena.Aprobada)
             })
             .ToListAsync(cancellationToken);
 
@@ -173,7 +173,7 @@ public sealed class CatalogoService : ICatalogoService
         }
 
         var resenasAprobadas = producto.Resenas
-            .Where(r => r.Aprobada)
+            .Where(r => r.Estado == EstadoResena.Aprobada)
             .OrderByDescending(r => r.Fecha)
             .ToList();
 

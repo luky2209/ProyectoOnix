@@ -30,7 +30,9 @@ public class Pedido : EntidadBase
     public decimal Iva => Impuestos.CalcularIva(Total);
 
     [NotMapped]
-    public int IvaPorcentaje => (int)Impuestos.TasaIva;    public DateTime Fecha { get; set; } = DateTime.UtcNow;
+    public int IvaPorcentaje => (int)Impuestos.TasaIva;
+
+    public DateTime Fecha { get; set; } = DateTime.UtcNow;
 
     // Datos de entrega (demo)
     public string NombreEnvio { get; set; } = string.Empty;
@@ -43,4 +45,25 @@ public class Pedido : EntidadBase
     // Navegacion
     public ICollection<PedidoItem> Items { get; set; } = new List<PedidoItem>();
     public Pago? Pago { get; set; }
+
+    /// <summary>
+    /// Flujo de estados permitido: Pendiente -> Pagado -> Completado.
+    /// Se puede cancelar mientras no este Completado ni ya Cancelado.
+    /// Estado final: Completado y Cancelado no admiten mas cambios.
+    /// Fuente unica de verdad de las transiciones (evita reglas duplicadas).
+    /// </summary>
+    public static bool EsTransicionValida(EstadoPedido actual, EstadoPedido nuevo)
+    {
+        if (actual == nuevo)
+        {
+            return false;
+        }
+
+        return actual switch
+        {
+            EstadoPedido.Pendiente => nuevo is EstadoPedido.Pagado or EstadoPedido.Cancelado,
+            EstadoPedido.Pagado => nuevo is EstadoPedido.Completado or EstadoPedido.Cancelado,
+            _ => false
+        };
+    }
 }

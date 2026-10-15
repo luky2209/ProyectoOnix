@@ -39,8 +39,8 @@ ProyectoPaginaWeb/
 - [x] Modelo de dominio completo y base de datos PostgreSQL con migraciones (Fase 1)
 - [x] Autenticación y roles: Argon2id, JWT + refresh rotativo con detección de reuso, verificación de email operativa (Fase 1)
 - [x] Catálogo: productos, variantes, imágenes, búsqueda y filtros (Fase 2)
-- [ ] Carrito, cupones y checkout simulado (Fase 3)
-- [ ] Panel de administración, reseñas y contacto (Fase 4)
+- [x] Carrito, cupones y checkout simulado con IVA detallado (Fase 3)
+- [x] Panel de administración (productos, cupones, pedidos, usuarios), reseñas moderadas, contacto y auditoría (Fase 4)
 - [ ] Hardening de seguridad, tests y guía de despliegue (Fase 5)
 
 ## Cómo levantarlo en local
@@ -58,7 +58,7 @@ ProyectoPaginaWeb/
    dotnet run --project src/Onyx.Api --launch-profile http
    ```
    Queda en `http://localhost:5272`. En desarrollo aplica migraciones y carga datos de ejemplo
-   (productos, variantes e imágenes) automáticamente la primera vez.
+   (productos, variantes, imágenes y cupones) automáticamente la primera vez.
 3. **Frontend:**
    ```powershell
    cd frontend

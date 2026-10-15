@@ -1,4 +1,5 @@
 using Onyx.Domain.Common;
+using Onyx.Domain.Enums;
 
 namespace Onyx.Domain.Entities;
 
@@ -19,8 +20,8 @@ public class Resena : EntidadBase
 
     public string? Comentario { get; set; }
 
-    /// <summary>El admin debe aprobarla para que se publique.</summary>
-    public bool Aprobada { get; set; }
+    /// <summary>Estado de moderacion. Solo las aprobadas se publican.</summary>
+    public EstadoResena Estado { get; set; } = EstadoResena.Pendiente;
 
     public DateTime Fecha { get; set; } = DateTime.UtcNow;
 }

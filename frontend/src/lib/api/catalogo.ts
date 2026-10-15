@@ -116,3 +116,16 @@ export function obtenerProducto(slug: string): Promise<ProductoDetalle> {
 export function listarCategorias(): Promise<Categoria[]> {
   return apiClient<Categoria[]>("/api/categorias");
 }
+
+export type CrearResenaRequest = {
+  productoId: string;
+  puntaje: number;
+  comentario: string | null;
+};
+
+export function crearResena(request: CrearResenaRequest): Promise<ResenaProducto> {
+  return apiClient<ResenaProducto>("/api/resenas", {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+}
