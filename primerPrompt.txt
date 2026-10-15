@@ -5,3 +5,11 @@ tambien estaria bueno que tenga un apartado de contacto, un apartado de reseñas
 como es una pagina ejemplo solamente va a tener el apartado productos con todo. y el apartado administrador para crear todo lo que sea necesario. 
 yo tengo creado un sistema que se llama "servicios" hecho con C# que tiene algunas cosas con validaciones y creacion de administradores y registro de algunas cosas. 
 necesito que si o si el sistema sea super seguro, tiene que tener validaciones de todo tipo, y obviamente tiene que ser un sistema seguro por cualquier tipo de hacker. 
+
+ademas, supongo que tiene que tener base de datos el sistema, asi que me gustaria saber cual es la mejor base de datos para poder trabajar, primero voy a trabajar de forma offline probando todo y despues deberia despegarla o no se como se dice, pero deberia tener una base de datos para que el cliente tambien la tenga supongo. 
+Los colores tienen que ser normales, me gustan los colores oscuros, rojos, azules, blancos, negros. tambien estaria bueno que tenga un boton para cambiar modo oscuro y modo claro. 
+
+No se en donde se tiene que programar porque supongo que va a ser necesario mas de un lenguaje, porque necesitamos hacer el frontend y el backend. eso lo podes decidir vos, no es necesario que haya front y end pero yo no entiendo mucho. 
+quiero que sea un sistema super completo, funcional y seguro asi que quiero que me hagas preguntas sobre todas las cosas que quieras asi entendes bien mi pedido. 
+
+en la carpeta "ProyectoPaginaWeb" podes guardar lo que vos quieras para comenzar a hacer la pagina. 

@@ -5,6 +5,7 @@ import { formatearFecha, formatearPrecio } from "../lib/format";
 import { cn } from "../lib/utils";
 import { Estrellas } from "../components/catalogo/Estrellas";
 import { ImagenProducto } from "../components/catalogo/ImagenProducto";
+import { useCart } from "../contexts/CartContext";
 
 export function ProductoDetallePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -18,6 +19,9 @@ export function ProductoDetallePage() {
   const [imagenActiva, setImagenActiva] = useState(0);
   const [color, setColor] = useState<string>("");
   const [talle, setTalle] = useState<string>("");
+  const [cantidad, setCantidad] = useState(1);
+  const [agregado, setAgregado] = useState(false);
+  const { agregar } = useCart();
 
   useEffect(() => {
     if (!slug) {
@@ -271,17 +275,50 @@ export function ProductoDetallePage() {
             )}
           </div>
 
-          <div>
-            <button
-              type="button"
-              disabled
-              title="El carrito se habilita en la proxima fase"
-              className="w-full cursor-not-allowed rounded-md bg-accent/50 px-4 py-3 text-sm font-semibold text-white sm:w-auto sm:px-8"
-            >
-              Agregar al carrito
-            </button>
+          <div className="mt-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="text-sm text-text-secondary">Cantidad</label>
+              <input
+                type="number"
+                min={1}
+                max={varianteSeleccionada?.stock ?? 1}
+                value={cantidad}
+                onChange={(e) => setCantidad(Math.max(1, Number(e.target.value) || 1))}
+                className="w-20 rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary"
+              />
+              <button
+                type="button"
+                disabled={!varianteSeleccionada || varianteSeleccionada.stock < cantidad}
+                onClick={() => {
+                  if (!varianteSeleccionada) return;
+                  agregar({
+                    varianteId: varianteSeleccionada.id,
+                    cantidad,
+                    nombre: producto.nombre,
+                    slug: producto.slug,
+                    talle: varianteSeleccionada.talle,
+                    color: varianteSeleccionada.color,
+                    precioFinal: varianteSeleccionada.precioFinal,
+                    imagenUrl: producto.imagenes[0]?.url ?? null,
+                  });
+                  setAgregado(true);
+                  setTimeout(() => setAgregado(false), 1500);
+                }}
+                className="w-full rounded-md bg-accent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-8"
+              >
+                {agregado ? "Agregado!" : "Agregar al carrito"}
+              </button>
+              <Link
+                to="/carrito"
+                className="text-sm text-text-secondary hover:text-text-primary"
+              >
+                Ver carrito
+              </Link>
+            </div>
             <p className="mt-2 text-xs text-text-secondary">
-              El carrito de compras se habilita en la proxima fase.
+              {varianteSeleccionada
+                ? `Stock disponible: ${varianteSeleccionada.stock}`
+                : "Selecciona talle y color para agregar al carrito."}
             </p>
           </div>
         </div>

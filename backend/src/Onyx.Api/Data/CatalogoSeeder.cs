@@ -37,6 +37,32 @@ public static class CatalogoSeeder
             return;
         }
 
+        var ahora = DateTime.UtcNow;
+        if (!await db.Cupones.AnyAsync(cancellationToken))
+        {
+            db.Cupones.AddRange(
+                new Cupon
+                {
+                    Codigo = "ONIX10",
+                    Tipo = TipoCupon.Porcentaje,
+                    Valor = 10m,
+                    MontoMinimo = 0m,
+                    Activo = true,
+                    Descripcion = "10% de descuento",
+                    FechaCreacion = ahora
+                },
+                new Cupon
+                {
+                    Codigo = "ONIX5000",
+                    Tipo = TipoCupon.MontoFijo,
+                    Valor = 5000m,
+                    MontoMinimo = 25000m,
+                    Activo = true,
+                    Descripcion = "$5000 de descuento sobre $25000",
+                    FechaCreacion = ahora
+                });
+        }
+
         var productos = new List<Producto>();
         var numeroSku = 1;
 

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using Onyx.Domain.Common;
 using Onyx.Domain.Enums;
 
@@ -22,7 +23,14 @@ public class Pedido : EntidadBase
     public decimal Descuento { get; set; }
     public decimal Total { get; set; }
 
-    public DateTime Fecha { get; set; } = DateTime.UtcNow;
+    [NotMapped]
+    public decimal Neto => Impuestos.CalcularNeto(Total);
+
+    [NotMapped]
+    public decimal Iva => Impuestos.CalcularIva(Total);
+
+    [NotMapped]
+    public int IvaPorcentaje => (int)Impuestos.TasaIva;    public DateTime Fecha { get; set; } = DateTime.UtcNow;
 
     // Datos de entrega (demo)
     public string NombreEnvio { get; set; } = string.Empty;

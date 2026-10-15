@@ -124,6 +124,8 @@ public class OnyxDbContext : DbContext
             e.HasIndex(x => x.Codigo).IsUnique();
             e.Property(x => x.Codigo).HasMaxLength(40).IsRequired();
             e.Property(x => x.Valor).HasPrecision(18, 2);
+            e.Property(x => x.MontoMinimo).HasPrecision(18, 2);
+            e.Property(x => x.Descripcion).HasMaxLength(200);
         });
 
         // ---------- Pedido ----------
@@ -142,6 +144,9 @@ public class OnyxDbContext : DbContext
             e.Property(x => x.CodigoPostal).HasMaxLength(20);
             e.Property(x => x.Provincia).HasMaxLength(100);
             e.Property(x => x.Telefono).HasMaxLength(40);
+            e.Ignore(x => x.Neto);
+            e.Ignore(x => x.Iva);
+            e.Ignore(x => x.IvaPorcentaje);
             e.HasOne(x => x.Usuario)
                 .WithMany(u => u.Pedidos)
                 .HasForeignKey(x => x.UsuarioId)
@@ -235,6 +240,8 @@ public class OnyxDbContext : DbContext
                 .HasConversion<string>()
                 .HasMaxLength(50);
         }
+
+        b.HasSequence<long>("pedido_numero_seq").StartsAt(1);
 
         // ---------- Datos iniciales: categorias ----------
         // "Ofertas" NO es categoria: es un filtro (productos con descuento > 0).

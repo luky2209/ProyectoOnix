@@ -5,6 +5,11 @@ import { CatalogPage } from "./CatalogPage";
 import { ProductoDetallePage } from "./ProductoDetallePage";
 import { ContactPage } from "./ContactPage";
 import { AdminPage } from "./AdminPage";
+import { LoginPage } from "./LoginPage";
+import { CartPage } from "./CartPage";
+import { CheckoutPage } from "./CheckoutPage";
+import { PedidoConfirmacionPage } from "./PedidoConfirmacionPage";
+import { MisPedidosPage } from "./MisPedidosPage";
 
 export function App() {
   return (
@@ -15,6 +20,11 @@ export function App() {
         <Route path="/producto/:slug" element={<ProductoDetallePage />} />
         <Route path="/contacto" element={<ContactPage />} />
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/ingresar" element={<LoginPage />} />
+        <Route path="/carrito" element={<CartPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/pedido/:id" element={<PedidoConfirmacionPage />} />
+        <Route path="/mis-pedidos" element={<MisPedidosPage />} />
       </Routes>
     </Layout>
   );
