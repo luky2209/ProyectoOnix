@@ -7,7 +7,7 @@ proyecto de aprendizaje y portafolio, con foco fuerte en **seguridad**.
 
 | Capa | Tecnología |
 |------|------------|
-| Backend | ASP.NET Core 9 (C#) + Entity Framework Core + Npgsql |
+| Backend | ASP.NET Core 10 (C#) + Entity Framework Core + Npgsql |
 | Frontend | React + TypeScript + Vite |
 | Base de datos | PostgreSQL 17 |
 | Estilos | Tailwind CSS v4, modo oscuro y claro |

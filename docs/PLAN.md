@@ -18,7 +18,7 @@ Documento maestro. Reúne todas las decisiones tomadas con el cliente para la ti
 
 | Capa | Tecnología | Motivo |
 |------|------------|--------|
-| Backend | ASP.NET Core 9 (C#) + EF Core 9 | Lenguaje fuerte del desarrollador |
+| Backend | ASP.NET Core 10 (C#) + EF Core 10 | Lenguaje fuerte del desarrollador |
 | Base de datos | PostgreSQL 17 | Gratis, robusta, ideal para la nube |
 | Frontend | React + TypeScript + Vite | Estándar de la industria |
 | Estilos | Tailwind CSS | Rápido y consistente; ideal para dark/light |
@@ -142,7 +142,7 @@ Documento maestro. Reúne todas las decisiones tomadas con el cliente para la ti
 
 | Herramienta | Versión / ubicación |
 |-------------|---------------------|
-| .NET SDK | 9.0.304 |
+| .NET SDK | 10.0.402 |
 | Node.js | v24.16.0 (npm 11.13.0) |
 | PostgreSQL | 17.11 — `C:\Program Files\PostgreSQL\17`, puerto 5432 |
 | Accesos directos | `pgAdmin 4 (PostgreSQL)` y `SQL Shell (psql)` en el Escritorio |

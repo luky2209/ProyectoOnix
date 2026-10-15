@@ -44,10 +44,10 @@ y `docs/PLAN.md` sobre *qué* construir, manda `docs/PLAN.md`. Si hay conflicto 
 
 | Capa | Tecnología | Versión |
 |------|-----------|---------|
-| Backend | ASP.NET Core (C#) | net9.0 |
-| ORM | Entity Framework Core | 9.0.x |
+| Backend | ASP.NET Core (C#) | net10.0 |
+| ORM | Entity Framework Core | 10.0.x |
 | Driver DB | Npgsql + `UseSnakeCaseNamingConvention()` | — |
-| API docs | `Microsoft.AspNetCore.OpenApi` | 9.0.8 |
+| API docs | `Microsoft.AspNetCore.OpenApi` | 10.0.13 |
 | Base de datos | PostgreSQL | 17 |
 | Frontend | React + TypeScript + Vite | React 19 / TS ~6 / Vite 8 |
 | Estilos | Tailwind CSS | v4 (instalado) |
@@ -303,7 +303,7 @@ Una tarea está terminada cuando:
 
 | Herramienta | Versión / ubicación |
 |-------------|---------------------|
-| .NET SDK | 9.0.304 |
+| .NET SDK | 10.0.402 |
 | Node.js | v24.16.0 (npm 11.13.0) |
 | PostgreSQL | 17.11 — `C:\Program Files\PostgreSQL\17`, puerto 5432 |
 | Base de datos | `onyx_db` (crear con la contraseña que definió el dueño) |
