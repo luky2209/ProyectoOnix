@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiClient, refrescarSesion } from "./client";
 
 export type LoginRequest = {
   email: string;
@@ -40,8 +40,12 @@ export async function registrar(request: RegistrarRequest) {
   return apiClient<AuthResponse>("/api/auth/registrar", { method: "POST", body: JSON.stringify(request) });
 }
 
-export async function refresh() {
-  return apiClient<AuthResponse>("/api/auth/refresh", { method: "POST" });
+/**
+ * Refresca la sesion con la cookie httpOnly. Devuelve el nuevo access token o null.
+ * Delega en refrescarSesion para compartir una unica peticion en curso (ver client.ts).
+ */
+export function refresh() {
+  return refrescarSesion();
 }
 
 export async function logout() {

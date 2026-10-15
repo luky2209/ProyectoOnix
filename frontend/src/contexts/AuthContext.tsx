@@ -40,9 +40,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Al recargar, el access token vive solo en memoria: se pide uno nuevo
         // usando la cookie httpOnly de refresh.
         if (!getAccessToken()) {
-          const resp = await apiRefresh();
-          if (resp?.accessToken) {
-            setAccessToken(resp.accessToken);
+          const token = await apiRefresh();
+          if (token) {
+            setAccessToken(token);
           }
         }
         if (getAccessToken()) {

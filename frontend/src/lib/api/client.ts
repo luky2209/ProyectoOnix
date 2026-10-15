@@ -1,9 +1,12 @@
 import { config } from "../config";
 import { getAccessToken, setAccessToken, clearAccessToken } from "./authToken";
 
-let refreshPromise: Promise<string | null> | null = null;
+// El refresh token rota en cada uso: si dos pedidos de refresco salen a la vez con el
+// mismo token, el servidor rechaza el segundo por reuso y la sesion se cae. Por eso todo
+// refresco del front pasa por aca, que comparte una unica peticion en curso.
+let refrescoEnCurso: Promise<string | null> | null = null;
 
-async function performRefresh(): Promise<string | null> {
+async function ejecutarRefresh(): Promise<string | null> {
   try {
     const res = await fetch(`${config.apiBaseUrl}/api/auth/refresh`, {
       method: "POST",
@@ -19,6 +22,16 @@ async function performRefresh(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** Refresca la sesion con la cookie httpOnly. Devuelve el nuevo access token, o null. */
+export function refrescarSesion(): Promise<string | null> {
+  if (!refrescoEnCurso) {
+    refrescoEnCurso = ejecutarRefresh().finally(() => {
+      refrescoEnCurso = null;
+    });
+  }
+  return refrescoEnCurso;
 }
 
 export async function apiClient<T>(
@@ -46,12 +59,7 @@ export async function apiClient<T>(
   });
 
   if (response.status === 401 && !isAuthEndpoint) {
-    if (!refreshPromise) {
-      refreshPromise = performRefresh().finally(() => {
-        refreshPromise = null;
-      });
-    }
-    const newToken = await refreshPromise;
+    const newToken = await refrescarSesion();
     if (newToken) {
       const retryHeaders = new Headers(options.headers);
       if (!retryHeaders.has("Content-Type") && options.body && !(options.body instanceof FormData)) {
