@@ -3,13 +3,13 @@
 export function PoliticaCookiesPage() {
   return (
     <PaginaLegal
-      titulo="PolÃ­tica de Cookies"
-      descripcion="QuÃ© cookies usa Ã“NIX y para quÃ©."
+      titulo="Politica de Cookies"
+      descripcion="Que cookies usa ONIX y para que."
     >
-      <SeccionLegal titulo="QuÃ© son las cookies">
+      <SeccionLegal titulo="Que son las cookies">
         <p>
-          Las cookies son pequeÃ±os archivos que se guardan en tu navegador. Ã“NIX las usa
-          Ãºnicamente para mantener tu sesiÃ³n iniciada y el carrito, y para recordar
+          Las cookies son pequenos archivos que se guardan en tu navegador. ONIX las usa
+          unicamente para mantener tu sesion iniciada y el carrito, y para recordar
           preferencias de interfaz (tema claro/oscuro).
         </p>
       </SeccionLegal>
@@ -17,12 +17,12 @@ export function PoliticaCookiesPage() {
       <SeccionLegal titulo="Cookies que usamos">
         <ul className="list-disc pl-6 space-y-1">
           <li>
-            <strong>SesiÃ³n y autenticaciÃ³n:</strong> token de refresco en cookie httpOnly,
-            Secure y SameSite=Strict. Esencial para mantener tu sesiÃ³n.
+            <strong>Sesion y autenticacion:</strong> token de refresco en cookie httpOnly,
+            Secure y SameSite=Strict. Esencial para mantener tu sesion.
           </li>
           <li>
             <strong>Carrito de compras:</strong> guardado en tu navegador (localStorage) para
-            no perder los Ã­tems al cerrar la pestaÃ±a.
+            no perder los items al cerrar la pestana.
           </li>
           <li>
             <strong>Preferencias de interfaz:</strong> modo claro/oscuro.
@@ -33,18 +33,17 @@ export function PoliticaCookiesPage() {
       <SeccionLegal titulo="Cookies de terceros">
         <p>
           El widget de Cloudflare Turnstile (captcha en registro, login y contacto) puede
-          generar cookies propias de Cloudflare. Ã“NIX no controla esas cookies; consultÃ¡ la
-          polÃ­tica de privacidad de Cloudflare.
+          generar cookies propias de Cloudflare. ONIX no controla esas cookies; consulta la
+          politica de privacidad de Cloudflare.
         </p>
       </SeccionLegal>
 
-      <SeccionLegal titulo="CÃ³mo desactivarlas">
+      <SeccionLegal titulo="Como desactivarlas">
         <p>
-          PodÃ©s borrar o bloquear cookies desde la configuraciÃ³n de tu navegador. Si lo
-          hacÃ©s, es posible que tengas que volver a iniciar sesiÃ³n o que el carrito se vacÃ­e.
+          Podes borrar o bloquear cookies desde la configuracion de tu navegador. Si lo
+          haces, es posible que tengas que volver a iniciar sesion o que el carrito se vacie.
         </p>
       </SeccionLegal>
     </PaginaLegal>
   );
 }
-

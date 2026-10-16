@@ -23,7 +23,7 @@ export function CanalAtencionPage() {
     setError(null);
 
     if (config.turnstileSiteKey && !captchaToken) {
-      setError("EsperÃ¡ a que termine la verificaciÃ³n y volvÃ© a intentar.");
+      setError("Espera a que termine la verificacion y vuelve a intentar.");
       return;
     }
 
@@ -32,7 +32,7 @@ export function CanalAtencionPage() {
       await enviarContacto({
         nombre: datos.nombre,
         email: datos.email,
-        asunto: `[${datos.categoria.toUpperCase()}] Mensaje desde el canal de atenciÃ³n`,
+        asunto: `[${datos.categoria.toUpperCase()}] Mensaje desde el canal de atencion`,
         mensaje: datos.mensaje,
         sitioWeb: datos.sitioWeb,
         captchaToken: captchaToken ?? undefined,
@@ -50,19 +50,19 @@ export function CanalAtencionPage() {
 
   return (
     <PaginaLegal
-      titulo="Canal de AtenciÃ³n y Reclamos"
+      titulo="Canal de Atencion y Reclamos"
       descripcion="Te ayudamos con consultas, reclamos y ejercicio de derechos del consumidor."
     >
-      <SeccionLegal titulo="CÃ³mo contactarnos">
+      <SeccionLegal titulo="Como contactarnos">
         <ul className="list-disc pl-6 space-y-1">
-          <li>Email: <strong>contacto@onyx.local</strong> (respuestas en hasta 48 hs hÃ¡biles).</li>
-          <li>TelÃ©fono: <strong>(011) 0000-0000</strong>, lunes a viernes de 9 a 18 hs.</li>
+          <li>Email: <strong>contacto@onyx.local</strong> (respuestas en hasta 48 hs habiles).</li>
+          <li>Telefono: <strong>(011) 0000-0000</strong>, lunes a viernes de 9 a 18 hs.</li>
           <li>WhatsApp: <strong>+54 9 11 0000-0000</strong>.</li>
           <li>Domicilio: Av. Ejemplo 123, CABA, Argentina.</li>
         </ul>
         <p className="mt-2 text-sm">
-          Si tu reclamo no se resuelve, podÃ©s acudir a la DirecciÃ³n Nacional de Defensa del
-          Consumidor o a la plataforma "Consumo Protegido" del Ministerio de ProducciÃ³n.
+          Si tu reclamo no se resuelve, puedes acudir a la Direccion Nacional de Defensa
+          del Consumidor o a la plataforma "Consumo Protegido" del Ministerio de Produccion.
         </p>
       </SeccionLegal>
 
@@ -100,7 +100,7 @@ export function CanalAtencionPage() {
           </div>
 
           <div>
-            <label className="block text-sm text-text-secondary">CategorÃ­a</label>
+            <label className="block text-sm text-text-secondary">Categoria</label>
             <select
               className="mt-1 w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary"
               value={datos.categoria}
@@ -148,4 +148,3 @@ export function CanalAtencionPage() {
     </PaginaLegal>
   );
 }
-

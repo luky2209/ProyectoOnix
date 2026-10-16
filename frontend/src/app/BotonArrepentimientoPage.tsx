@@ -25,7 +25,7 @@ export function BotonArrepentimientoPage() {
     setError(null);
 
     if (config.turnstileSiteKey && !captchaToken) {
-      setError("EsperÃ¡ a que termine la verificaciÃ³n y volvÃ© a intentar.");
+      setError("Espera a que termine la verificacion y vuelve a intentar.");
       return;
     }
 
@@ -35,7 +35,7 @@ export function BotonArrepentimientoPage() {
         nombre: datos.nombre,
         email: datos.email,
         asunto: `[ARREPENTIMIENTO] Pedido ${datos.numeroPedido}`,
-        mensaje: `NÃºmero de pedido: ${datos.numeroPedido}\nMotivo: ${datos.motivo}`,
+        mensaje: `Numero de pedido: ${datos.numeroPedido}\nMotivo: ${datos.motivo}`,
         sitioWeb: datos.sitioWeb,
         captchaToken: captchaToken ?? undefined,
       });
@@ -52,23 +52,23 @@ export function BotonArrepentimientoPage() {
 
   return (
     <PaginaLegal
-      titulo="BotÃ³n de Arrepentimiento"
-      descripcion="Si te arrepentÃ­s de tu compra, podÃ©s revocarla dentro de los 10 dÃ­as corridos desde la recepciÃ³n."
+      titulo="Boton de Arrepentimiento"
+      descripcion="Si te arrepientes de tu compra, puedes revocarla dentro de los 10 dias corridos desde la recepcion."
     >
       <SeccionLegal titulo="Derecho de arrepentimiento">
         <p>
-          Conforme a la Ley 24.240 y normativa aplicable, tenÃ©s derecho a arrepentirte de
-          tu compra dentro de los 10 dÃ­as corridos desde que recibÃ­s el producto o desde la
-          contrataciÃ³n del servicio, sin necesidad de expresar causa. Te reintegraremos el
-          dinero por el mismo medio de pago, en un plazo de hasta 14 dÃ­as hÃ¡biles, una vez
-          recibida la devoluciÃ³n o el producto.
+          Conforme a la Ley 24.240 y normativa aplicable, tienes derecho a arrepentirte de
+          tu compra dentro de los 10 dias corridos desde que recibes el producto o desde la
+          contratacion del servicio, sin necesidad de expresar causa. Te reintegraremos el
+          dinero por el mismo medio de pago, en un plazo de hasta 14 dias habiles, una vez
+          recibida la devolucion o el producto.
         </p>
       </SeccionLegal>
 
       {enviado ? (
         <div className="space-y-4 rounded-lg border border-border bg-bg-surface p-6">
           <p className="text-text-primary">
-            Solicitud recibida. Nos comunicaremos con vos para coordinar la devoluciÃ³n.
+            Solicitud recibida. Nos comunicaremos contigo para coordinar la devolucion.
           </p>
           <button
             onClick={() => navigate("/")}
@@ -105,7 +105,7 @@ export function BotonArrepentimientoPage() {
           </div>
 
           <div>
-            <label className="block text-sm text-text-secondary">NÃºmero de pedido</label>
+            <label className="block text-sm text-text-secondary">Numero de pedido</label>
             <input
               required
               className="mt-1 w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary"
@@ -149,11 +149,10 @@ export function BotonArrepentimientoPage() {
 
       <SeccionLegal titulo="Contacto directo">
         <p>
-          TambiÃ©n podÃ©s comunicarte a <strong>reclamos@onyx.local</strong> o al (011) 0000-0000
+          Tambien puedes comunicarte a <strong>reclamos@onyx.local</strong> o al (011) 0000-0000
           de lunes a viernes de 9 a 18 hs.
         </p>
       </SeccionLegal>
     </PaginaLegal>
   );
 }
-
