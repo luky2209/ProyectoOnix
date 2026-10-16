@@ -89,8 +89,6 @@ export function AdminAuditoria() {
                 <th className="px-3 py-2">Fecha</th>
                 <th className="px-3 py-2">Usuario</th>
                 <th className="px-3 py-2">Accion</th>
-                <th className="px-3 py-2">Entidad</th>
-                <th className="px-3 py-2">IP</th>
                 <th className="px-3 py-2"></th>
               </tr>
             </thead>
@@ -100,11 +98,6 @@ export function AdminAuditoria() {
                   <td className="px-3 py-2 whitespace-nowrap text-text-secondary">{formatearFecha(r.fecha)}</td>
                   <td className="px-3 py-2 text-text-secondary">{r.usuarioEmail ?? "anonimo"}</td>
                   <td className="px-3 py-2 font-medium text-text-primary" title={r.accion}>{etiquetaAccion(r.accion)}</td>
-                  <td className="px-3 py-2 text-text-secondary">
-                    {r.entidad ?? "-"}
-                    {r.entidadId ? <span className="block text-xs">{r.entidadId}</span> : null}
-                  </td>
-                  <td className="px-3 py-2 text-text-secondary">{r.ip ?? "-"}</td>
                   <td className="px-3 py-2 text-right">
                     {(r.datosAntes || r.datosDespues) && (
                       <Boton variante="secundario" onClick={() => setAbierto(abierto === r.id ? null : r.id)}>

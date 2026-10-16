@@ -74,7 +74,9 @@ export function PiedraOnix({ className, animarMovil = false }: Props) {
   const [visible, setVisible] = useState(true);
   const contenedor = useRef<HTMLDivElement>(null);
 
-  const usar3D = escritorio && !reducirMovimiento && !fallo && soportaWebGL();
+  // "animarMovil" reutiliza exactamente la misma escena 3D que el escritorio:
+  // no hay una segunda implementacion de rotacion.
+  const usar3D = (escritorio || animarMovil) && !reducirMovimiento && !fallo && soportaWebGL();
 
   // Fuera de pantalla no se dibuja: el Hero queda arriba y se scrollea rapido.
   useEffect(() => {
@@ -96,9 +98,8 @@ export function PiedraOnix({ className, animarMovil = false }: Props) {
       decoding="async"
       fetchPriority="high"
       className={cn(
-        "absolute inset-0 h-full w-full object-contain transition-opacity duration-500 motion-reduce:animate-none",
-        usar3D && listo ? "opacity-0" : "opacity-100",
-        animarMovil && !usar3D ? "motion-safe:animate-[spin_18s_linear_infinite]" : null
+        "absolute inset-0 h-full w-full object-contain transition-opacity duration-500",
+        usar3D && listo ? "opacity-0" : "opacity-100"
       )}
     />
   );

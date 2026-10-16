@@ -66,7 +66,7 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-20">
-      <PiedraOnix animarMovil className="hidden aspect-[4/5] w-full max-w-[200px] justify-self-center lg:block" />
+      <PiedraOnix animarMovil className="hidden aspect-[4/5] w-full max-w-[320px] justify-self-center lg:block" />
 
       <div className="mx-auto w-full max-w-md">
         <h1 className="font-display text-[clamp(2.5rem,9vw,3.5rem)]">
