@@ -48,7 +48,7 @@ export function HomePage() {
             </Link>
           </div>
         </div>
-        <PiedraOnix className="aspect-[16/10] w-full lg:col-span-5 lg:aspect-[4/5]" />
+        <PiedraOnix animarMovil className="aspect-[16/10] w-full lg:col-span-5 lg:aspect-[4/5]" />
       </section>
 
       {/* Categorias como indice tipografico, no como tarjetas. */}

@@ -516,7 +516,7 @@ function FormProducto({
       {/* Imagenes */}
       <section className="rounded-lg border border-border p-4">
         <h3 className="mb-3 font-medium text-text-primary">Imagenes</h3>
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-start gap-4">
           {form.imagenes.map((img, idx) => (
             <div key={idx} className="w-32">
               <ImagenProducto url={img.url} alt={`Imagen ${idx + 1} del producto`} className="h-32 w-32 rounded object-cover" />
@@ -552,7 +552,7 @@ function FormProducto({
               id="prod-subir-imagen"
               type="file"
               accept="image/jpeg,image/png,image/webp,image/avif"
-              className="block text-xs text-text-secondary sm:sr-only"
+              className="sr-only"
               disabled={subiendo}
               onChange={(e) => {
                 const archivo = e.target.files?.[0];

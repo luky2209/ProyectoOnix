@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { Campo } from "../components/ui/Campo";
 import { Aviso } from "../components/ui/Aviso";
-import { Estratos } from "../components/ui/Estratos";
+import { PiedraOnix } from "../components/piedra/PiedraOnix";
 import { claseCampo, clasesBoton } from "../components/ui/estilos";
 import { useTitulo } from "../hooks/useTitulo";
 import { CaptchaTurnstile } from "../components/common/CaptchaTurnstile";
@@ -66,7 +66,7 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-20">
-      <Estratos className="hidden aspect-[4/5] lg:flex" />
+      <PiedraOnix animarMovil className="hidden aspect-[4/5] w-full max-w-[200px] justify-self-center lg:block" />
 
       <div className="mx-auto w-full max-w-md">
         <h1 className="font-display text-[clamp(2.5rem,9vw,3.5rem)]">

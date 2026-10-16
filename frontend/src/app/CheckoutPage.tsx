@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Banknote, CreditCard, Landmark, Lock, Wallet, type LucideIcon } from "lucide-react";
 import { useCart } from "../contexts/CartContext";
@@ -42,9 +42,12 @@ export function CheckoutPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Evita que el redirect por carrito vacio compita con la navegacion al pedido recien creado.
+  const pedidoCreado = useRef(false);
 
   // El resumen se recalcula en el servidor con el cupon APLICADO (no en cada tecla).
   useEffect(() => {
+    if (pedidoCreado.current) return;
     if (items.length === 0) {
       navigate("/carrito");
       return;
@@ -79,8 +82,10 @@ export function CheckoutPage() {
         envio,
         metodoPago,
       });
+      // Marca antes de vaciar el carrito: saca de carrera el redirect por carrito vacio.
+      pedidoCreado.current = true;
       limpiar();
-      navigate(`/pedido/${pedido.id}`);
+      navigate(`/pedido/${pedido.id}`, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo crear el pedido.");
       window.scrollTo({ top: 0, behavior: "smooth" });

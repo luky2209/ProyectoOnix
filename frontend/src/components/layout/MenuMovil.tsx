@@ -27,7 +27,7 @@ export function MenuMovil({ abierto, onCerrar }: Props) {
       encabezado={<Logo onClick={onCerrar} />}
       className="max-w-none"
     >
-      <nav aria-label="Menú móvil" className="flex min-h-full flex-col px-5 pb-8 pt-6">
+      <nav aria-label="Menú móvil" className="flex flex-col gap-6 px-5 pb-8 pt-6">
         <ul className="space-y-1">
           {ENLACES_PRINCIPALES.map((enlace) => (
             <li key={enlace.to}>
@@ -57,7 +57,7 @@ export function MenuMovil({ abierto, onCerrar }: Props) {
           ))}
         </ul>
 
-        <div className="mt-auto space-y-1 border-t border-border pt-5">
+        <div className="mt-6 space-y-1 border-t border-border pt-5">
           {usuario ? (
             <>
               <p className="truncate pb-1 text-sm text-text-secondary">{usuario.nombreCompleto}</p>

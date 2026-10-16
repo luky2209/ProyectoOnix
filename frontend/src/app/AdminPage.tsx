@@ -111,29 +111,31 @@ export function AdminPage() {
         Sesion: {usuario.nombreCompleto} ({usuario.rol})
       </p>
 
-      <div className="mt-8 flex flex-wrap gap-2 border-b border-border">
-        {disponibles.map((p) => {
-          const badge = obtenerBadge(p.id);
-          return (
-            <button
-              key={p.id}
-              onClick={() => setPestana(p.id)}
-              className={cn(
-                "-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors relative",
-                activa === p.id
-                  ? "border-accent text-accent"
-                  : "border-transparent text-text-secondary hover:text-text-primary"
-              )}
-            >
-              {p.nombre}
-              {badge > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-5 rounded-full bg-accent text-white text-xs font-semibold flex items-center justify-center px-1.5">
-                  {badge > 9 ? "9+" : badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      <div className="mt-8 overflow-x-auto pb-1">
+        <div className="flex min-w-max gap-2 border-b border-border">
+          {disponibles.map((p) => {
+            const badge = obtenerBadge(p.id);
+            return (
+              <button
+                key={p.id}
+                onClick={() => setPestana(p.id)}
+                className={cn(
+                  "-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium transition-colors",
+                  activa === p.id
+                    ? "border-accent text-accent"
+                    : "border-transparent text-text-secondary hover:text-text-primary"
+                )}
+              >
+                {p.nombre}
+                {badge > 0 && (
+                  <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-white">
+                    {badge > 9 ? "9+" : badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="mt-8">

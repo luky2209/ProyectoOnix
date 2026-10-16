@@ -61,9 +61,11 @@ class LimiteError extends Component<{ alFallar: () => void; children: ReactNode 
 type Props = {
   /** Mismas clases de tamano que tenia el contenedor del Hero: el layout no cambia. */
   className?: string;
+  /** Gira suavemente la imagen de respaldo en movil (sin forzar WebGL). */
+  animarMovil?: boolean;
 };
 
-export function PiedraOnix({ className }: Props) {
+export function PiedraOnix({ className, animarMovil = false }: Props) {
   const { theme } = useTheme();
   const escritorio = useConsultaMedia("(min-width: 768px)");
   const reducirMovimiento = useConsultaMedia("(prefers-reduced-motion: reduce)");
@@ -94,8 +96,9 @@ export function PiedraOnix({ className }: Props) {
       decoding="async"
       fetchPriority="high"
       className={cn(
-        "absolute inset-0 h-full w-full object-contain transition-opacity duration-500",
-        usar3D && listo ? "opacity-0" : "opacity-100"
+        "absolute inset-0 h-full w-full object-contain transition-opacity duration-500 motion-reduce:animate-none",
+        usar3D && listo ? "opacity-0" : "opacity-100",
+        animarMovil && !usar3D ? "motion-safe:animate-[spin_18s_linear_infinite]" : null
       )}
     />
   );
