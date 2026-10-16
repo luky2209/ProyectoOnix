@@ -35,7 +35,8 @@ public sealed class AuthService : IAuthService
 
     public async Task<ResultadoAuth> RegisterAsync(RegisterRequest request, string? ipAddress, CancellationToken cancellationToken)
     {
-        if (await _context.Usuarios.AnyAsync(u => u.Email == request.Email, cancellationToken))
+        var emailNormalizado = request.Email.Trim().ToLowerInvariant();
+        if (await _context.Usuarios.AnyAsync(u => u.Email == emailNormalizado, cancellationToken))
         {
             return ResultadoAuth.Falla(CodigoResultadoAuth.EmailYaRegistrado);
         }
@@ -44,7 +45,7 @@ public sealed class AuthService : IAuthService
 
         var usuario = new Usuario
         {
-            Email = request.Email,
+            Email = emailNormalizado,
             PasswordHash = _passwordHasher.Hash(request.Password),
             Nombre = request.Nombre,
             Apellido = request.Apellido,
@@ -70,12 +71,13 @@ public sealed class AuthService : IAuthService
 
     public async Task<ResultadoAuth> LoginAsync(LoginRequest request, string? ipAddress, CancellationToken cancellationToken)
     {
+        var emailLogin = request.Email.Trim().ToLowerInvariant();
         var usuario = await _context.Usuarios
-            .FirstOrDefaultAsync(u => u.Email == request.Email, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Email == emailLogin, cancellationToken);
 
         if (usuario is null || !usuario.Activo)
         {
-            await AuditarYGuardarAsync(null, request.Email, "Login.Fallido", ipAddress, cancellationToken);
+            await AuditarYGuardarAsync(null, emailLogin, "Login.Fallido", ipAddress, cancellationToken);
             return ResultadoAuth.Falla(CodigoResultadoAuth.CredencialesInvalidas);
         }
 
@@ -85,7 +87,14 @@ public sealed class AuthService : IAuthService
             return ResultadoAuth.Falla(CodigoResultadoAuth.CuentaBloqueada);
         }
 
-        if (!_passwordHasher.Verify(usuario.PasswordHash, request.Password))
+        // Mitigacion S-02: rehashear hashes legacy (parametros fijos, formato PHC).
+        var contrasenaValida = _passwordHasher.Verify(usuario.PasswordHash, request.Password);
+        if (_passwordHasher.IsLegacyHash(usuario.PasswordHash) && contrasenaValida)
+        {
+            usuario.PasswordHash = _passwordHasher.Hash(request.Password);
+        }
+
+        if (!contrasenaValida)
         {
             usuario.IntentosFallidos++;
             if (usuario.IntentosFallidos >= _authOptions.MaxFailedLoginAttempts)

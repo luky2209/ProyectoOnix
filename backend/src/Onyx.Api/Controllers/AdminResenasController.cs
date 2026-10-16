@@ -52,4 +52,12 @@ public class AdminResenasController : AdminControllerBase
         await AuditarAsync("Resena.Eliminar", "Resena", id.ToString(), null, null, ct);
         return NoContent();
     }
+
+    [HttpGet("contar-pendientes")]
+    [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ContarPendientes(CancellationToken ct)
+    {
+        var count = await _resenas.ContarPendientesAsync(ct);
+        return Ok(count);
+    }
 }

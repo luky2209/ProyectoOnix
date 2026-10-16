@@ -24,5 +24,9 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
         RuleFor(x => x.Apellido)
             .NotEmpty()
             .MaximumLength(100);
+
+        // El token del captcha solo se acota en longitud; su validez la comprueba
+        // TurnstileService contra Cloudflare.
+        RuleFor(x => x.CaptchaToken).MaximumLength(2048);
     }
 }

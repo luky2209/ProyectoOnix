@@ -1,3 +1,70 @@
+﻿# Registro de sesiones de trabajo
+
+> Bitácora de lo que se hizo en cada jornada, para que el próximo agente (y el
+> dueño) retomen el trabajo sin perder contexto. Lo más reciente va **arriba**.
+>
+> Este archivo se lee junto con `AGENTS.md` y `docs/PLAN.md`.
+
+---
+
+## 2026-10-15 - Fase 5 - Cierre (captcha Turnstile real, backups, deps y despliegue)
+
+**Commits:** (pendiente de commit) Trabajo realizado en la sesion final de la Fase 5.
+
+### Que se hizo
+
+- **Captcha Turnstile real**
+  - Backend: `TurnstileService` + `ITurnstileService` + `TurnstileOptions` registrados en `Program.cs` via `AddHttpClient` (timeout 5s). Valida el token contra `siteverify` en el servidor (fail closed). Modo degradado: si no hay `SecretKey`, acepta y queda el honeypot.
+  - `CaptchaToken` agregado a `LoginRequest`, `RegisterRequest` y `EnviarContactoRequest` (opcional), con validacion de longitud en los validators.
+  - `AuthController` y `ContactoController` verifican el captcha antes de procesar.
+  - Frontend: componente `CaptchaTurnstile.tsx` (script cargado una sola vez), usado en `LoginPage.tsx` y `ContactPage.tsx`, gated por `config.turnstileSiteKey`.
+  - Claves configuradas en user-secrets (`Turnstile:SiteKey`/`SecretKey`) y `frontend/.env` (`VITE_TURNSTILE_SITE_KEY`).
+- **Backups de PostgreSQL**: `scripts/backup-db.ps1` (pg_dump con fecha, compresion, retencion) + `docs/RESTAURACION_DB.md` (restauracion completa/por tabla, automatizacion con Task Scheduler).
+- **Dependencias**: `dotnet list package --vulnerable` = 0, `npm audit` = 0. Eliminado el warning de conflicto de versiones de `Microsoft.EntityFrameworkCore.Relational` en tests anadiendo el paquete explicito 10.0.13.
+- **Despliegue**: `docs/DESPLIEGUE.md` (variables de entorno, HTTPS/HSTS, secretos, migraciones, candidatos Render/Railway + Vercel/Netlify).
+- **Puntitos de notificacion** en el panel admin: `AdminNotificacionesController` + `NotificacionesAdminDto`, badges en pestañas de pedidos/mensajes/resenas con polling cada 30s y refresh al cambiar de pestaña.
+- Limpieza: eliminado directorio duplicado `backend/src/Onyx.Infrastructure/Security/` (codigo muerto); corregidos caracteres corruptos en `CaptchaTurnstile.tsx`.
+
+### Verificacion
+
+- `dotnet build` + `dotnet test` OK (45/45).
+- `npm run build` + `npm run lint` OK.
+- API arranca con las claves reales y rechaza registro/login/contacto sin token valido (400 captcha invalido); modo degradado funcionando si no hay claves.
+
+### Pendiente (para otra jornada)
+
+Ninguno de la Fase 5. Proyecto cerrado hasta fase de despliegue real (requiere cuentas/infraestructura del dueno).
+
+---
+
+## 2026-10-15 - Ajustes de interfaz, correcciones de sesión y puerto de dev
+
+**Commits:** `31050ab fix(fase1): evitar refrescos de token concurrentes que cerraban la sesion`, `48d1ce4 fix(fase4): aclarar formularios de admin y corregir acentos de la interfaz`, `0adb41f fix(dev): fijar el puerto 5173 del frontend para que coincida con el CORS de la API` (todo subido a `origin/main`, árbol de trabajo limpio).
+
+### Qué se hizo
+
+- **Frontend (interfaz)**
+  - Formulario de productos: "Slug (URL)" pasó a "Enlace de la página", "SKU" a "Código interno" (opcional; se genera solo si se deja vacío). Cada variante muestra sus etiquetas (talle, color, precio, stock y activa), en lugar de campos sueltos sin nombre.
+  - Cupones: "Código" pasó a "Código (nombre del cupón)" con ayuda y botón **"Generar"** para crear el código automáticamente, "Valor" a "Valor de descuento".
+  - Reseñas: ahora se muestran como "Reseñas" (con ñ) y el formulario quedó corregido. Se arreglaron las tildes y eñes que faltaban en todo el texto visible (catálogo, carrito, checkout, ingreso, panel de admin y filtros). "Ninos" pasó a "Niños".
+- **Auth (bug raíz)**
+  - Al recargar la página, React StrictMode ejecutaba dos veces el efecto de arranque y pedía dos refrescos simultáneos. Como el refresh token rota en cada uso, el servidor rechazaba el segundo por reuso y revocaba la sesión.
+  - Se unificó todo el refresco en `refrescarSesion()` (`frontend/src/lib/api/client.ts`), que comparte una única petición en curso (single-flight). La sesión **sobrevive a la recarga**.
+- **Dev (configuración)**
+  - `frontend/vite.config.ts`: se fijó `server.port = 5173` con `strictPort: true`. Así Vite nunca pasa silenciosamente a otro puerto (antes saltaba a 5174 y chocaba con `FrontendOrigin: http://localhost:5173` de CORS, dando "Failed to fetch" sin explicación).
+- **Verificación**
+  - Frontend: `npm run build` y `npm run lint` OK.
+  - Backend: `dotnet build` y `dotnet test` (39/39 OK).
+  - Playwright: catálogo carga correctamente y la sesión persiste al recargar.
+
+### Pendiente
+
+1. **Puntitos de notificación** en las pestañas del panel de admin (indicar si hay pedidos, mensajes o reseñas nuevas sin tener que entrar a cada pestaña).
+2. **Fase 5 — Cierre:** Captcha Turnstile real (hoy hay honeypot), backups de PostgreSQL, revisión de dependencias vulnerables (`dotnet list package --vulnerable` y `npm audit`) y guía de despliegue (variables de entorno, HTTPS, secretos fuera del repo, HSTS).
+
+---
+
+
 # Registro de sesiones de trabajo
 
 > Bitácora de lo que se hizo en cada jornada, para que el próximo agente (y el

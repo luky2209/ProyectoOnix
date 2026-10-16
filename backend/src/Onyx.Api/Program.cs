@@ -74,6 +74,15 @@ builder.Services.AddOptions<AuthOptions>()
 builder.Services.AddOptions<SmtpOptions>()
     .Bind(builder.Configuration.GetSection(SmtpOptions.SectionName));
 
+builder.Services.Configure<TurnstileOptions>(builder.Configuration.GetSection(TurnstileOptions.SectionName));
+
+// Cliente HTTP dedicado al captcha: timeout corto para que una Cloudflare lenta no
+// cuelgue el login. Sin clave secreta el servicio queda en modo offline (honeypot).
+builder.Services.AddHttpClient<ITurnstileService, TurnstileService>(http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(5);
+});
+
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
     ?? throw new InvalidOperationException("Configuracion JWT no encontrada.");
 
@@ -105,6 +114,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
+// HSTS robusto en produccion: un ano, subdominios y preload.
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+    options.Preload = true;
+});
+
 var authOptions = builder.Configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>()
     ?? new AuthOptions();
 
@@ -121,10 +138,19 @@ builder.Services.AddCors(options =>
 
 // Detras de un proxy, RemoteIpAddress es la del proxy. Reenviar cabeceras permite
 // que el rate limiting y la auditoria vean la IP real del cliente.
-// En produccion (Fase 5) hay que declarar los proxies conocidos en KnownProxies.
+// Los proxies confiables se declaran por configuracion (ForwardedHeaders:KnownProxies)
+// para que un atacante no pueda falsificar X-Forwarded-For desde Internet.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    var conocidos = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? Array.Empty<string>();
+    foreach (var ip in conocidos)
+    {
+        if (System.Net.IPAddress.TryParse(ip, out var direccion))
+        {
+            options.KnownProxies.Add(direccion);
+        }
+    }
 });
 
 builder.Services.AddRateLimiter(options =>
@@ -148,6 +174,50 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
+
+    // Particion por usuario autenticado si existe, sino por IP: evita que un usuario
+    // abuse endpoints costosos compartiendo IP con otros (NAT/proxy).
+    static string ClaveUsuarioOIp(HttpContext ctx)
+    {
+        var idUsuario = ctx.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        return !string.IsNullOrWhiteSpace(idUsuario) ? $"u:{idUsuario}" : $"ip:{ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+    }
+
+    // Calculo de pedido (anonimo): evita scrapers de precios / fuerza bruta.
+    options.AddPolicy("Calculo", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
+
+    // Alta de pedidos: mas laxo que auth pero aun acotado.
+    options.AddPolicy("Pedidos", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ClaveUsuarioOIp(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
+
+    // Alta de resenas: evita spam.
+    options.AddPolicy("Resenas", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ClaveUsuarioOIp(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(1),
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0
@@ -185,10 +255,16 @@ else
 }
 
 app.UseCors("Frontend");
-app.UseRateLimiter();
+// La autenticacion debe ejecutarse antes del rate limiting: las politicas
+// "Pedidos"/"Resenas" particionan por usuario autenticado (ClaimTypes.NameIdentifier)
+// y sin esto siempre caen en la particion por IP.
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
+
+// Health check basico para hosting (P-05/P-06 presto a monitoreo).
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.Run();

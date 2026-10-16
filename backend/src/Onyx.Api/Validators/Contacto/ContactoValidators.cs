@@ -14,5 +14,9 @@ public class EnviarContactoRequestValidator : AbstractValidator<EnviarContactoRe
         // El honeypot se valida en el controlador (debe venir vacio). No se rechaza aca
         // para no delatar su existencia ante un bot.
         RuleFor(x => x.SitioWeb).MaximumLength(200);
+
+        // El token del captcha solo se acota en longitud; su validez la comprueba
+        // TurnstileService contra Cloudflare.
+        RuleFor(x => x.CaptchaToken).MaximumLength(2048);
     }
 }

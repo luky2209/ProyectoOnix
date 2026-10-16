@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { SlidersHorizontal } from "lucide-react";
 import {
   listarCategorias,
   listarProductos,
@@ -10,6 +11,11 @@ import {
 import { FiltrosCatalogo, type FiltrosPatch } from "../components/catalogo/FiltrosCatalogo";
 import { Paginacion } from "../components/catalogo/Paginacion";
 import { ProductoCard } from "../components/catalogo/ProductoCard";
+import { PanelLateral } from "../components/ui/PanelLateral";
+import { Aviso } from "../components/ui/Aviso";
+import { clasesBoton } from "../components/ui/estilos";
+import { useTitulo } from "../hooks/useTitulo";
+import { nombreVisible } from "../lib/format";
 
 const TAMANO_PAGINA = 9;
 
@@ -32,6 +38,12 @@ export function CatalogPage() {
     resultado: ResultadoPaginado<ProductoResumen>;
   } | null>(null);
   const [error, setError] = useState<{ clave: string; mensaje: string } | null>(null);
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+  const cerrarFiltros = useCallback(() => setFiltrosAbiertos(false), []);
+
+  const nombreCategoria = categorias.find((c) => c.slug === categoria)?.nombre;
+  const titulo = oferta ? "Ofertas" : nombreCategoria ? nombreVisible(nombreCategoria) : "Catálogo";
+  useTitulo(titulo);
 
   useEffect(() => {
     listarCategorias()
@@ -90,6 +102,9 @@ export function CatalogPage() {
     }
 
     setSearchParams(siguiente);
+    if ("pagina" in patch) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   function limpiar() {
@@ -97,82 +112,95 @@ export function CatalogPage() {
   }
 
   const total = resultado?.total ?? 0;
+  const cantidadFiltros = [busqueda, categoria, genero, orden, oferta ? "1" : ""].filter(Boolean).length;
+
+  const filtros = (
+    <FiltrosCatalogo
+      key={busqueda}
+      categorias={categorias}
+      busqueda={busqueda}
+      categoria={categoria}
+      genero={genero}
+      orden={orden}
+      oferta={oferta}
+      onAplicar={aplicar}
+      onLimpiar={limpiar}
+    />
+  );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">
-          Catálogo
-        </h1>
-        <p className="mt-2 text-text-secondary">
-          Ropa para todos los estilos. Buscá, filtrá y encontrá tu prenda.
-        </p>
+    <div className="mx-auto max-w-7xl px-4 pb-20 pt-10 sm:px-6 lg:px-8">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
+        <div>
+          <h1 className="font-display text-[clamp(2.5rem,9vw,4.5rem)]">{titulo}</h1>
+          <p aria-live="polite" className="cifras mt-3 text-text-secondary">
+            {errorActual
+              ? " "
+              : cargando
+                ? "Buscando productos…"
+                : `${total} producto${total === 1 ? "" : "s"}${busqueda ? ` para "${busqueda}"` : ""}`}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setFiltrosAbiertos(true)}
+          className={clasesBoton("secundario", "md", "lg:hidden")}
+          aria-haspopup="dialog"
+        >
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          Filtros
+          {cantidadFiltros > 0 && (
+            <span className="cifras inline-flex size-5 items-center justify-center rounded-full bg-text-primary text-[11px] text-bg-primary">
+              {cantidadFiltros}
+            </span>
+          )}
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[280px_1fr]">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-lg border border-border bg-bg-primary p-5">
-            <FiltrosCatalogo
-              key={busqueda}
-              categorias={categorias}
-              busqueda={busqueda}
-              categoria={categoria}
-              genero={genero}
-              orden={orden}
-              oferta={oferta}
-              onAplicar={aplicar}
-              onLimpiar={limpiar}
-            />
-          </div>
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[260px_1fr]">
+        <aside aria-label="Filtros" className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
+          {filtros}
         </aside>
 
-        <section>
-          <div className="mb-4 text-sm text-text-secondary">
-            {errorActual
-              ? ""
-              : cargando
-                ? "Cargando productos..."
-                : `${total} producto${total === 1 ? "" : "s"}`}
-          </div>
-
+        <section aria-label="Resultados">
           {errorActual && (
-            <div className="rounded-md border border-accent/40 bg-accent/10 p-4 text-sm text-text-primary">
-              {errorActual} — Verificá que la API esté corriendo en{" "}
-              <code>http://localhost:5272</code>.
-            </div>
+            <Aviso tono="error">
+              {errorActual}. Verificá tu conexión e intentá de nuevo en unos segundos.
+            </Aviso>
           )}
 
           {!errorActual && cargando && (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 xl:grid-cols-3" aria-hidden="true">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-96 animate-pulse rounded-lg border border-border bg-bg-surface"
-                />
+                <div key={i}>
+                  <div className="aspect-[3/4] animate-pulse rounded-2xl bg-bg-secondary" />
+                  <div className="mt-3 h-4 w-3/4 animate-pulse rounded-full bg-bg-secondary" />
+                  <div className="mt-2 h-4 w-1/3 animate-pulse rounded-full bg-bg-secondary" />
+                </div>
               ))}
             </div>
           )}
 
           {!errorActual && !cargando && resultado && resultado.items.length === 0 && (
-            <div className="rounded-lg border border-border bg-bg-surface p-12 text-center">
-              <p className="text-lg font-medium text-text-primary">
-                No encontramos productos
-              </p>
-              <p className="mt-2 text-sm text-text-secondary">
-                Probá con otros filtros o limpiá la búsqueda.
-              </p>
+            <div className="rounded-3xl border border-dashed border-border px-6 py-16 text-center">
+              <p className="text-lg font-medium">No hay productos con estos filtros</p>
+              <p className="mt-2 text-sm text-text-secondary">Quitá algún filtro o probá con otra búsqueda.</p>
+              <button type="button" onClick={limpiar} className={clasesBoton("secundario", "md", "mt-6")}>
+                Limpiar filtros
+              </button>
             </div>
           )}
 
           {!errorActual && !cargando && resultado && resultado.items.length > 0 && (
             <>
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {resultado.items.map((producto) => (
-                  <ProductoCard key={producto.id} producto={producto} />
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 xl:grid-cols-3">
+                {resultado.items.map((producto, i) => (
+                  <ProductoCard key={producto.id} producto={producto} prioridad={i < 2} />
                 ))}
               </div>
 
-              <div className="mt-10">
+              <div className="mt-14">
                 <Paginacion
                   pagina={resultado.pagina}
                   totalPaginas={resultado.totalPaginas}
@@ -183,6 +211,20 @@ export function CatalogPage() {
           )}
         </section>
       </div>
+
+      <PanelLateral
+        abierto={filtrosAbiertos}
+        onCerrar={cerrarFiltros}
+        titulo="Filtros"
+        lado="abajo"
+        pie={
+          <button type="button" onClick={cerrarFiltros} className={clasesBoton("primario", "lg", "w-full")}>
+            {cargando ? "Ver resultados" : `Ver ${total} producto${total === 1 ? "" : "s"}`}
+          </button>
+        }
+      >
+        <div className="px-5 py-6">{filtrosAbiertos && filtros}</div>
+      </PanelLateral>
     </div>
   );
 }

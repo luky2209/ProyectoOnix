@@ -172,3 +172,8 @@ public sealed record RegistroAuditoriaDto(
     string? UserAgent,
     DateTime Fecha);
 
+public sealed record NotificacionesAdminDto(
+    int PedidosPendientes,
+    int MensajesNoLeidos,
+    int ResenasPendientes);
+

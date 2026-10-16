@@ -10,6 +10,10 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.2" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.13" />
+    <!-- Fuerza la misma version de Relational que el resto del proyecto, evitando
+         el warning de conflicto de versiones (10.0.4 vs 10.0.13) heredado de
+         EFCore.NamingConventions/Npgsql en el test host. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.13" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
@@ -20,6 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Onyx.Api\Onyx.Api.csproj" />
     <ProjectReference Include="..\..\src\Onyx.Domain\Onyx.Domain.csproj" />
     <ProjectReference Include="..\..\src\Onyx.Infrastructure\Onyx.Infrastructure.csproj" />
   </ItemGroup>

@@ -9,4 +9,6 @@ public sealed record EnviarContactoRequest(
     string Email,
     string Asunto,
     string Mensaje,
-    string? SitioWeb);
+    string? SitioWeb,
+    // Token de Cloudflare Turnstile; obligatorio solo si el captcha esta activo.
+    string? CaptchaToken = null);

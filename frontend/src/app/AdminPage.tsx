@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { AdminProductos } from "../components/admin/AdminProductos";
@@ -10,6 +10,7 @@ import { AdminMensajes } from "../components/admin/AdminMensajes";
 import { AdminAuditoria } from "../components/admin/AdminAuditoria";
 import { Cargando } from "../components/admin/comun";
 import { cn } from "../lib/utils";
+import { obtenerNotificacionesAdmin, type NotificacionesAdminDto } from "../lib/api/admin";
 
 type Pestana = "productos" | "cupones" | "pedidos" | "usuarios" | "resenas" | "mensajes" | "auditoria";
 
@@ -20,12 +21,37 @@ const PESTANAS: { id: Pestana; nombre: string; soloAdmin: boolean }[] = [
   { id: "usuarios", nombre: "Usuarios", soloAdmin: true },
   { id: "resenas", nombre: "Reseñas", soloAdmin: true },
   { id: "mensajes", nombre: "Mensajes", soloAdmin: true },
-  { id: "auditoria", nombre: "Auditoría", soloAdmin: true },
+  { id: "auditoria", nombre: "Auditoria", soloAdmin: true },
 ];
 
 export function AdminPage() {
   const { usuario, cargando, esAdmin, esEmpleado } = useAuth();
   const [pestana, setPestana] = useState<Pestana>("productos");
+  const [notificaciones, setNotificaciones] = useState<NotificacionesAdminDto>({
+    pedidosPendientes: 0,
+    mensajesNoLeidos: 0,
+    resenasPendientes: 0,
+  });
+
+  async function cargarNotificaciones() {
+    if (!esAdmin) return;
+    try {
+      const data = await obtenerNotificacionesAdmin();
+      setNotificaciones(data);
+    } catch {
+      // Silencioso: los badges son solo informativos
+    }
+  }
+
+  useEffect(() => {
+    cargarNotificaciones();
+    const intervalo = setInterval(cargarNotificaciones, 30_000);
+    return () => clearInterval(intervalo);
+  }, [esAdmin]);
+
+  useEffect(() => {
+    cargarNotificaciones();
+  }, [pestana]);
 
   if (cargando) {
     return (
@@ -38,13 +64,13 @@ export function AdminPage() {
   if (!usuario) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-24 text-center">
-        <h1 className="text-2xl font-semibold text-text-primary">Panel de administración</h1>
-        <p className="mt-3 text-text-secondary">Necesitás iniciar sesión con una cuenta autorizada.</p>
+        <h1 className="text-2xl font-semibold text-text-primary">Panel de administracion</h1>
+        <p className="mt-3 text-text-secondary">Necesitas iniciar sesion con una cuenta autorizada.</p>
         <Link
           to="/ingresar?redirect=/admin"
           className="mt-6 inline-block rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
         >
-          Iniciar sesión
+          Iniciar sesion
         </Link>
       </div>
     );
@@ -54,7 +80,7 @@ export function AdminPage() {
     return (
       <div className="mx-auto max-w-2xl px-6 py-24 text-center">
         <h1 className="text-2xl font-semibold text-text-primary">Acceso denegado</h1>
-        <p className="mt-3 text-text-secondary">Tu cuenta no tiene permisos para el panel de administración.</p>
+        <p className="mt-3 text-text-secondary">Tu cuenta no tiene permisos para el panel de administracion.</p>
         <Link to="/" className="mt-6 inline-block text-sm text-accent hover:opacity-80">
           Volver al inicio
         </Link>
@@ -62,31 +88,52 @@ export function AdminPage() {
     );
   }
 
+  function obtenerBadge(pestanaId: Pestana): number {
+    switch (pestanaId) {
+      case "pedidos":
+        return notificaciones.pedidosPendientes;
+      case "mensajes":
+        return notificaciones.mensajesNoLeidos;
+      case "resenas":
+        return notificaciones.resenasPendientes;
+      default:
+        return 0;
+    }
+  }
+
   const disponibles = PESTANAS.filter((p) => esAdmin || !p.soloAdmin);
   const activa = disponibles.some((p) => p.id === pestana) ? pestana : disponibles[0].id;
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-12">
-      <h1 className="text-3xl font-bold tracking-tight text-text-primary">Panel de administración</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-text-primary">Panel de administracion</h1>
       <p className="mt-2 text-text-secondary">
-        Sesión: {usuario.nombreCompleto} ({usuario.rol})
+        Sesion: {usuario.nombreCompleto} ({usuario.rol})
       </p>
 
       <div className="mt-8 flex flex-wrap gap-2 border-b border-border">
-        {disponibles.map((p) => (
-          <button
-            key={p.id}
-            onClick={() => setPestana(p.id)}
-            className={cn(
-              "-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors",
-              activa === p.id
-                ? "border-accent text-accent"
-                : "border-transparent text-text-secondary hover:text-text-primary"
-            )}
-          >
-            {p.nombre}
-          </button>
-        ))}
+        {disponibles.map((p) => {
+          const badge = obtenerBadge(p.id);
+          return (
+            <button
+              key={p.id}
+              onClick={() => setPestana(p.id)}
+              className={cn(
+                "-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors relative",
+                activa === p.id
+                  ? "border-accent text-accent"
+                  : "border-transparent text-text-secondary hover:text-text-primary"
+              )}
+            >
+              {p.nombre}
+              {badge > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-5 rounded-full bg-accent text-white text-xs font-semibold flex items-center justify-center px-1.5">
+                  {badge > 9 ? "9+" : badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-8">

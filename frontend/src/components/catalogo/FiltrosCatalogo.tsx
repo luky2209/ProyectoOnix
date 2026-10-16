@@ -1,6 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
+import { Search } from "lucide-react";
 import type { Categoria } from "../../lib/api/catalogo";
-import { cn } from "../../lib/utils";
+import { nombreVisible } from "../../lib/format";
+import { Campo } from "../ui/Campo";
+import { claseCampo, clasesChip } from "../ui/estilos";
 
 const GENEROS = [
   { valor: "", etiqueta: "Todos" },
@@ -51,6 +54,8 @@ export function FiltrosCatalogo({
   // El padre remonta este componente (key={busqueda}) al limpiar filtros,
   // por eso el estado local alcanza para el campo de busqueda.
   const [texto, setTexto] = useState(busqueda);
+  const idBusqueda = useId();
+  const idOferta = useId();
 
   function enviarBusqueda(evento: FormEvent) {
     evento.preventDefault();
@@ -60,38 +65,41 @@ export function FiltrosCatalogo({
   const hayFiltros = Boolean(busqueda || categoria || genero || orden || oferta);
 
   return (
-    <div className="flex flex-col gap-6">
-      <form onSubmit={enviarBusqueda} className="flex gap-2">
-        <input
-          type="search"
-          value={texto}
-          onChange={(evento) => setTexto(evento.target.value)}
-          placeholder="Buscar productos..."
-          aria-label="Buscar productos"
-          className="w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
-        >
+    <div className="flex flex-col gap-7">
+      <form role="search" onSubmit={enviarBusqueda}>
+        <label htmlFor={idBusqueda} className="mb-1.5 block text-sm font-medium">
           Buscar
-        </button>
+        </label>
+        <div className="relative">
+          <input
+            id={idBusqueda}
+            type="search"
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            placeholder="Remera, buzo, jean…"
+            enterKeyHint="search"
+            className={`${claseCampo} pr-12`}
+          />
+          <button
+            type="submit"
+            className="absolute right-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-text-secondary hover:bg-bg-secondary hover:text-text-primary"
+            aria-label="Buscar"
+          >
+            <Search className="size-4" aria-hidden="true" />
+          </button>
+        </div>
       </form>
 
-      <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">
+      <fieldset>
+        <legend className="mb-2.5 text-sm font-medium">
           Categoría
-        </p>
+        </legend>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            aria-pressed={categoria === ""}
             onClick={() => onAplicar({ categoria: "" })}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm transition-colors",
-              categoria === ""
-                ? "border-accent bg-accent text-white"
-                : "border-border text-text-secondary hover:text-text-primary"
-            )}
+            className={clasesChip(categoria === "")}
           >
             Todas
           </button>
@@ -99,29 +107,23 @@ export function FiltrosCatalogo({
             <button
               key={item.id}
               type="button"
+              aria-pressed={categoria === item.slug}
               onClick={() => onAplicar({ categoria: item.slug })}
-              className={cn(
-                "rounded-full border px-3 py-1 text-sm transition-colors",
-                categoria === item.slug
-                  ? "border-accent bg-accent text-white"
-                  : "border-border text-text-secondary hover:text-text-primary"
-              )}
+              className={clasesChip(categoria === item.slug)}
             >
-              {item.nombre}
+              {nombreVisible(item.nombre)}
             </button>
           ))}
         </div>
-      </div>
+      </fieldset>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
-            Género
-          </span>
+      <Campo etiqueta="Género">
+        {(props) => (
           <select
+            {...props}
             value={genero}
             onChange={(evento) => onAplicar({ genero: evento.target.value })}
-            className="rounded-md border border-border bg-bg-surface px-3 py-2 text-text-primary focus:border-accent focus:outline-none"
+            className={claseCampo}
           >
             {GENEROS.map((item) => (
               <option key={item.valor} value={item.valor}>
@@ -129,16 +131,16 @@ export function FiltrosCatalogo({
               </option>
             ))}
           </select>
-        </label>
+        )}
+      </Campo>
 
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
-            Ordenar por
-          </span>
+      <Campo etiqueta="Ordenar por">
+        {(props) => (
           <select
+            {...props}
             value={orden}
             onChange={(evento) => onAplicar({ orden: evento.target.value })}
-            className="rounded-md border border-border bg-bg-surface px-3 py-2 text-text-primary focus:border-accent focus:outline-none"
+            className={claseCampo}
           >
             {ORDENES.map((item) => (
               <option key={item.valor} value={item.valor}>
@@ -146,25 +148,28 @@ export function FiltrosCatalogo({
               </option>
             ))}
           </select>
-        </label>
-      </div>
+        )}
+      </Campo>
 
-      <div className="flex items-center justify-between">
-        <label className="flex items-center gap-2 text-sm text-text-primary">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
           <input
+            id={idOferta}
             type="checkbox"
             checked={oferta}
             onChange={(evento) => onAplicar({ oferta: evento.target.checked ? "true" : "" })}
-            className="h-4 w-4 accent-accent"
+            className="size-5 rounded accent-[var(--color-accent)]"
           />
-          Solo ofertas
-        </label>
+          <label htmlFor={idOferta} className="text-sm">
+            Solo ofertas
+          </label>
+        </div>
 
         {hayFiltros && (
           <button
             type="button"
             onClick={onLimpiar}
-            className="text-sm font-medium text-accent hover:underline"
+            className="min-h-11 text-sm font-medium text-info underline-offset-4 hover:underline"
           >
             Limpiar filtros
           </button>

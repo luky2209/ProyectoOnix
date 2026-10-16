@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
-import { getAccessToken, setAccessToken, clearAccessToken } from "../lib/api/authToken";
+import { getAccessToken, setAccessToken, clearAccessToken, subscribeExpired } from "../lib/api/authToken";
 import {
   login as apiLogin,
   registrar as apiRegistrar,
@@ -90,6 +90,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUsuario(null);
     }
   }
+
+  // Cuando la sesion expira en segundo plano (token no refrescable), cerrar sesion
+  // y redirigir al ingreso sin esperar a una accion del usuario.
+  useEffect(() => {
+    const unsubscribe = subscribeExpired(() => {
+      setUsuario(null);
+      if (window.location.pathname !== "/ingresar") {
+        window.location.href = "/ingresar";
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   const esAdmin = usuario?.rol === "Administrador";
   const esEmpleado = usuario?.rol === "Empleado";

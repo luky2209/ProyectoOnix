@@ -1,0 +1,11 @@
+User-agent: *
+Disallow: /admin
+Disallow: /checkout
+Disallow: /carrito
+Disallow: /mis-pedidos
+Disallow: /pedido/
+Disallow: /ingresar
+Disallow: /verificar-email
+
+# Al publicar, agregar la URL del sitemap con el dominio real:
+# Sitemap: https://onix.example/sitemap.xml

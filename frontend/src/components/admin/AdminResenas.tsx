@@ -29,7 +29,7 @@ export function AdminResenas() {
     try {
       setResenas(await listarResenasAdmin(filtro || undefined));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron cargar las reseñas");
+      setError(e instanceof Error ? e.message : "No se pudieron cargar las resenas");
     } finally {
       setCargando(false);
     }
@@ -45,12 +45,12 @@ export function AdminResenas() {
       await moderarResena(r.id, estado);
       await recargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo moderar la reseña");
+      setError(e instanceof Error ? e.message : "No se pudo moderar la resena");
     }
   }
 
   async function eliminar(r: ResenaAdminDto) {
-    if (!confirm("¿Eliminar esta reseña?")) return;
+    if (!confirm("Eliminar esta resena?")) return;
     setError(null);
     try {
       await eliminarResena(r.id);
@@ -63,10 +63,10 @@ export function AdminResenas() {
   return (
     <div>
       <CabeceraSeccion
-        titulo="Reseñas"
-        descripcion="Aprueba o rechaza las reseñas de compradores verificados."
+        titulo="Resenas"
+        descripcion="Aprueba o rechaza las resenas de compradores verificados."
         acciones={
-          <select className={`${inputClass} mt-0`} value={filtro} onChange={(e) => setFiltro(e.target.value as EstadoResena | "")}>
+          <select aria-label="Filtrar reseñas por estado" className={`${inputClass} mt-0`} value={filtro} onChange={(e) => setFiltro(e.target.value as EstadoResena | "")}>
             <option value="">Todos los estados</option>
             {ESTADOS.map((e) => (
               <option key={e} value={e}>
@@ -82,7 +82,7 @@ export function AdminResenas() {
       {cargando ? (
         <Cargando />
       ) : resenas.length === 0 ? (
-        <p className="py-8 text-center text-sm text-text-secondary">No hay reseñas.</p>
+        <p className="py-8 text-center text-sm text-text-secondary">No hay resenas.</p>
       ) : (
         <div className="space-y-3">
           {resenas.map((r) => (

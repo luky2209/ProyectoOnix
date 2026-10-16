@@ -11,6 +11,7 @@ public interface IAdminResenasService
     Task<IReadOnlyList<ResenaAdminDto>> ListarAsync(EstadoResena? estado, CancellationToken ct);
     Task<ResenaAdminDto> ModerarAsync(Guid id, EstadoResena estado, CancellationToken ct);
     Task EliminarAsync(Guid id, CancellationToken ct);
+    Task<int> ContarPendientesAsync(CancellationToken ct);
 }
 
 public sealed class AdminResenasService : IAdminResenasService
@@ -72,5 +73,13 @@ public sealed class AdminResenasService : IAdminResenasService
             ?? throw new NoEncontradoException("Resena no encontrada");
         _db.Resenas.Remove(r);
         await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<int> ContarPendientesAsync(CancellationToken ct)
+    {
+        return await _db.Resenas
+            .AsNoTracking()
+            .Where(r => r.Estado == EstadoResena.Pendiente)
+            .CountAsync(ct);
     }
 }

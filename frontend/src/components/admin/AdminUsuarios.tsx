@@ -67,14 +67,15 @@ export function AdminUsuarios() {
                   <td className="px-3 py-2 text-text-primary">
                     {u.nombre} {u.apellido}
                   </td>
-                  <td className="px-3 py-2 text-text-secondary">{u.email}</td>
+                  <td id={`usuario-${u.id}-email`} className="px-3 py-2 text-text-secondary">{u.email}</td>
                   <td className="px-3 py-2 text-text-secondary">{formatearFecha(u.fechaCreacion)}</td>
                   <td className="px-3 py-2">
-                    {u.emailVerificado ? <Chip color="verde">Sí</Chip> : <Chip color="amarillo">No</Chip>}
+                    {u.emailVerificado ? <Chip color="verde">Si</Chip> : <Chip color="amarillo">No</Chip>}
                   </td>
                   <td className="px-3 py-2">
                     <select
-                      className="rounded-md border border-border bg-bg-primary px-2 py-1 text-text-primary"
+                      aria-label={`Rol de ${u.email}`}
+                      className="min-h-10 rounded-md border border-border bg-bg-primary px-2 py-1 text-text-primary"
                       value={u.rol}
                       onChange={(e) => cambiar(u, e.target.value as RolUsuario, u.activo)}
                     >
@@ -86,8 +87,10 @@ export function AdminUsuarios() {
                     </select>
                   </td>
                   <td className="px-3 py-2">
-                    <label className="flex items-center gap-2 text-sm text-text-primary">
+                    <label htmlFor={`usuario-${u.id}-activo`} className="flex min-h-10 items-center gap-2 text-sm text-text-primary">
                       <input
+                        id={`usuario-${u.id}-activo`}
+                        aria-describedby={`usuario-${u.id}-email`}
                         type="checkbox"
                         checked={u.activo}
                         onChange={(e) => cambiar(u, u.rol, e.target.checked)}

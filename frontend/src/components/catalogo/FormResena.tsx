@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { crearResena } from "../../lib/api/catalogo";
+import { Campo } from "../ui/Campo";
+import { Aviso } from "../ui/Aviso";
+import { claseCampo, clasesBoton } from "../ui/estilos";
 import { Estrellas } from "./Estrellas";
 
 /**
@@ -23,76 +26,82 @@ export function FormResena({ productoId }: { productoId: string }) {
       setComentario("");
       setPuntaje(5);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo enviar la reseña");
+      setError(err instanceof Error ? err.message : "No se pudo enviar la reseña.");
       setEstado("idle");
     }
   }
 
   if (estado === "ok") {
     return (
-      <div className="mt-6 rounded-lg border border-border bg-bg-surface p-5 text-sm text-text-secondary">
-        Gracias. Tu reseña quedó pendiente de aprobación y se publicará cuando el equipo la revise.
-      </div>
+      <Aviso tono="exito" className="mt-8">
+        Recibimos tu reseña. Se publica cuando el equipo la revise.
+      </Aviso>
     );
   }
 
   return (
-    <form onSubmit={enviar} className="mt-6 rounded-lg border border-border bg-bg-surface p-5">
-      <h3 className="text-sm font-semibold text-text-primary">Dejar una reseña</h3>
-      <p className="mt-1 text-xs text-text-secondary">
-        Solo podés reseñar productos que compraste. Tu compra se verifica automáticamente.
+    <form onSubmit={enviar} className="mt-8 rounded-3xl border border-border bg-bg-surface p-5 sm:p-6">
+      <h3 className="text-lg font-semibold">Dejar una reseña</h3>
+      <p className="mt-1 text-sm text-text-secondary">
+        Solo podés reseñar productos que compraste. La compra se verifica automáticamente.
       </p>
 
-      {error && <div className="mt-3 rounded-md bg-accent/10 px-3 py-2 text-sm text-accent">{error}</div>}
+      {error && (
+        <Aviso tono="error" className="mt-4">
+          {error}
+        </Aviso>
+      )}
 
-      <div className="mt-4">
-        <label className="block text-sm text-text-secondary">Puntaje</label>
-        <div className="mt-1 flex items-center gap-2">
-          <select
-            className="rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary"
-            value={puntaje}
-            onChange={(e) => setPuntaje(Number(e.target.value))}
-          >
-            {[5, 4, 3, 2, 1].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <Estrellas puntaje={puntaje} />
-        </div>
+      <div className="mt-5 grid gap-5">
+        <Campo etiqueta="Puntaje">
+          {(props) => (
+            <div className="flex items-center gap-3">
+              <select
+                {...props}
+                className={`${claseCampo} w-auto`}
+                value={puntaje}
+                onChange={(e) => setPuntaje(Number(e.target.value))}
+              >
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n === 1 ? "estrella" : "estrellas"}
+                  </option>
+                ))}
+              </select>
+              <Estrellas puntaje={puntaje} />
+            </div>
+          )}
+        </Campo>
+
+        <Campo etiqueta="Comentario" opcional ayuda="Hasta 2000 caracteres.">
+          {(props) => (
+            <textarea
+              {...props}
+              rows={4}
+              maxLength={2000}
+              className={claseCampo}
+              value={comentario}
+              onChange={(e) => setComentario(e.target.value)}
+            />
+          )}
+        </Campo>
       </div>
 
-      <div className="mt-4">
-        <label className="block text-sm text-text-secondary">Comentario (opcional)</label>
-        <textarea
-          rows={4}
-          maxLength={2000}
-          className="mt-1 w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary"
-          value={comentario}
-          onChange={(e) => setComentario(e.target.value)}
-        />
-      </div>
-
-      <button
-        type="submit"
-        disabled={estado === "enviando"}
-        className="mt-4 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
-      >
-        {estado === "enviando" ? "Enviando..." : "Enviar reseña"}
+      <button type="submit" disabled={estado === "enviando"} className={clasesBoton("primario", "md", "mt-5")}>
+        {estado === "enviando" ? "Enviando…" : "Enviar reseña"}
       </button>
     </form>
   );
 }
 
-/** Aviso cuando el usuario no ha iniciado sesion. */
+/** Aviso cuando el usuario no inicio sesion. */
 export function AvisoIniciarSesionParaResenar() {
   return (
-    <p className="mt-6 text-sm text-text-secondary">
-      <Link to="/ingresar" className="text-accent hover:opacity-80">
-        Iniciá sesión
+    <p className="mt-8 text-sm text-text-secondary">
+      <Link to="/ingresar" className="font-medium text-info underline-offset-4 hover:underline">
+        Ingresá
       </Link>{" "}
-      para dejar una reseña (solo compradores verificados).
+      para dejar una reseña. Solo pueden hacerlo quienes compraron el producto.
     </p>
   );
 }

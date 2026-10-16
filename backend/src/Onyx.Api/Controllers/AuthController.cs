@@ -13,11 +13,13 @@ namespace Onyx.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly ITurnstileService _turnstile;
     private readonly IWebHostEnvironment _environment;
 
-    public AuthController(IAuthService authService, IWebHostEnvironment environment)
+    public AuthController(IAuthService authService, ITurnstileService turnstile, IWebHostEnvironment environment)
     {
         _authService = authService;
+        _turnstile = turnstile;
         _environment = environment;
     }
 
@@ -28,6 +30,12 @@ public class AuthController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Registrar([FromBody] RegisterRequest request, CancellationToken cancellationToken)
     {
+        // El captcha se comprueba antes de tocar la base: frena el registro masivo de bots.
+        if (!await _turnstile.VerificarAsync(request.CaptchaToken, ObtenerIpAddress(), cancellationToken))
+        {
+            return CaptchaInvalido();
+        }
+
         var resultado = await _authService.RegisterAsync(request, ObtenerIpAddress(), cancellationToken);
         if (!resultado.Exitoso)
         {
@@ -41,11 +49,19 @@ public class AuthController : ControllerBase
 
     [HttpPost("login")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status423Locked)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
+        // El captcha corta los ataques de fuerza bruta automatizados antes de gastar
+        // tiempo hasheando el password con Argon2.
+        if (!await _turnstile.VerificarAsync(request.CaptchaToken, ObtenerIpAddress(), cancellationToken))
+        {
+            return CaptchaInvalido();
+        }
+
         var resultado = await _authService.LoginAsync(request, ObtenerIpAddress(), cancellationToken);
         if (!resultado.Exitoso)
         {
@@ -121,6 +137,18 @@ public class AuthController : ControllerBase
     private string? ObtenerIpAddress()
     {
         return Request.HttpContext.Connection.RemoteIpAddress?.ToString();
+    }
+
+    /// <summary>
+    /// Respuesta unica cuando el captcha no valida. El detalle es generico a proposito:
+    /// no se revela si el token falto, expiro o Cloudflare no respondio.
+    /// </summary>
+    private IActionResult CaptchaInvalido()
+    {
+        return Problem(
+            statusCode: StatusCodes.Status400BadRequest,
+            title: "Captcha invalido",
+            detail: "No se pudo verificar el captcha. Recarga la pagina e intenta de nuevo.");
     }
 
     private static object ArmarRespuesta(AuthResponse respuesta)

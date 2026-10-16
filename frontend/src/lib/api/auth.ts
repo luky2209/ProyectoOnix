@@ -3,6 +3,8 @@ import { apiClient, refrescarSesion } from "./client";
 export type LoginRequest = {
   email: string;
   password: string;
+  /** Token de Cloudflare Turnstile (vacio si el captcha esta apagado). */
+  captchaToken?: string;
 };
 
 export type RegistrarRequest = {
@@ -10,6 +12,8 @@ export type RegistrarRequest = {
   apellido: string;
   email: string;
   password: string;
+  /** Token de Cloudflare Turnstile (vacio si el captcha esta apagado). */
+  captchaToken?: string;
 };
 
 /** Respuesta de login/registrar/refresh. El refresh token viaja en cookie httpOnly, nunca en el cuerpo. */
@@ -29,8 +33,6 @@ export type Usuario = {
   rol: string;
   emailVerificado: boolean;
 };
-
-export type RolUsuario = "Cliente" | "Empleado" | "Administrador";
 
 export async function login(request: LoginRequest) {
   return apiClient<AuthResponse>("/api/auth/login", { method: "POST", body: JSON.stringify(request) });

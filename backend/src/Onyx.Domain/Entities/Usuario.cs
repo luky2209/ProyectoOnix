@@ -22,10 +22,6 @@ public class Usuario : EntidadBase
     public int IntentosFallidos { get; set; }
     public DateTime? BloqueadoHasta { get; set; }
 
-    // Recuperacion de contrasena
-    public string? TokenRecuperacion { get; set; }
-    public DateTime? TokenRecuperacionExpira { get; set; }
-
     public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;
     public DateTime? FechaActualizacion { get; set; }
 

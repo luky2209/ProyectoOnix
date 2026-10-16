@@ -20,6 +20,12 @@ public sealed class PedidoService : IPedidoService
     {
         var ahora = DateTime.UtcNow;
 
+        // S-01: agrupar variantes repetidas para evitar sobrevender.
+        var itemsAgregados = request.Items
+            .GroupBy(i => i.ProductoVarianteId)
+            .Select(g => new ItemCarritoRequest(g.Key, g.Sum(x => x.Cantidad)))
+            .ToList();
+
         // Cargar cupon si existe
         Cupon? cupon = null;
         if (!string.IsNullOrWhiteSpace(request.CodigoCupon))
@@ -30,17 +36,17 @@ public sealed class PedidoService : IPedidoService
         }
 
         // Cargar variantes
-        var idsVariantes = request.Items.Select(i => i.ProductoVarianteId).Distinct().ToList();
+        var idsVariantes = itemsAgregados.Select(i => i.ProductoVarianteId).Distinct().ToList();
         var variantes = await _context.ProductoVariantes
             .AsNoTracking()
             .Include(v => v.Producto)
             .Where(v => idsVariantes.Contains(v.Id))
             .ToDictionaryAsync(v => v.Id, cancellationToken);
 
-        var itemsCalculados = new List<ItemCarritoDto>(request.Items.Count);
+        var itemsCalculados = new List<ItemCarritoDto>(itemsAgregados.Count);
         decimal subtotal = 0m;
 
-        foreach (var itemReq in request.Items)
+        foreach (var itemReq in itemsAgregados)
         {
             if (!variantes.TryGetValue(itemReq.ProductoVarianteId, out var v))
             {
@@ -150,15 +156,19 @@ public sealed class PedidoService : IPedidoService
         {
             cupon = await _context.Cupones
                 .FirstOrDefaultAsync(c => c.Codigo == resumen.CodigoCupon, cancellationToken);
-            // Incrementar usos de forma segura
+            // Incrementar usos de forma segura (S-07): validar limite antes de guardar.
             if (cupon != null)
             {
+                if (cupon.UsosMaximos > 0 && cupon.UsosActuales + 1 > cupon.UsosMaximos)
+                {
+                    throw new ConflictoException("El cupon ya no tiene usos disponibles.");
+                }
                 cupon.UsosActuales++;
             }
         }
 
         // Cargar variantes para decrementar stock (tracking)
-        var idsVariantes = request.Items.Select(i => i.ProductoVarianteId).ToList();
+        var idsVariantes = resumen.Items.Select(i => i.VarianteId).Distinct().ToList();
         var variantes = await _context.ProductoVariantes
             .Where(v => idsVariantes.Contains(v.Id))
             .Include(v => v.Producto)
@@ -190,6 +200,10 @@ public sealed class PedidoService : IPedidoService
         foreach (var it in resumen.Items)
         {
             var v = dictVariantes[it.VarianteId];
+            if (v.Stock < it.Cantidad)
+            {
+                throw new ConflictoException("El stock cambio mientras procesabas el pedido. Reintenta.");
+            }
             v.Stock -= it.Cantidad;
             pedido.Items.Add(new PedidoItem
             {

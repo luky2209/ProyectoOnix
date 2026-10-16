@@ -66,7 +66,7 @@ export function AdminPedidos() {
         titulo="Pedidos"
         descripcion="Cambia el estado de los pedidos. Al cancelar se devuelve el stock."
         acciones={
-          <select className={`${inputClass} mt-0`} value={filtro} onChange={(e) => setFiltro(e.target.value as EstadoPedido | "")}>
+          <select aria-label="Filtrar pedidos por estado" className={`${inputClass} mt-0`} value={filtro} onChange={(e) => setFiltro(e.target.value as EstadoPedido | "")}>
             <option value="">Todos los estados</option>
             {ESTADOS.map((e) => (
               <option key={e} value={e}>
@@ -88,7 +88,7 @@ export function AdminPedidos() {
           <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-bg-secondary text-left text-text-secondary">
               <tr>
-                <th className="px-3 py-2">Número</th>
+                <th className="px-3 py-2">Numero</th>
                 <th className="px-3 py-2">Cliente</th>
                 <th className="px-3 py-2">Fecha</th>
                 <th className="px-3 py-2">Total</th>
@@ -149,7 +149,7 @@ function DetallePedido({ detalle, onCerrar }: { detalle: PedidoDetalleDto; onCer
 
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
-          <h4 className="mb-2 text-sm font-medium text-text-primary">Envío</h4>
+          <h4 className="mb-2 text-sm font-medium text-text-primary">Envio</h4>
           <p className="text-sm text-text-secondary">
             {detalle.envio.nombreEnvio}
             <br />
@@ -163,7 +163,7 @@ function DetallePedido({ detalle, onCerrar }: { detalle: PedidoDetalleDto; onCer
         <div>
           <h4 className="mb-2 text-sm font-medium text-text-primary">Pago</h4>
           <p className="text-sm text-text-secondary">
-            {detalle.pago ? `Método: ${detalle.pago.metodo} - ${detalle.pago.estado}` : "Sin pago registrado"}
+            {detalle.pago ? `Metodo: ${detalle.pago.metodo} - ${detalle.pago.estado}` : "Sin pago registrado"}
           </p>
         </div>
       </div>

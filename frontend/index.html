@@ -1,12 +1,44 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>ÓNIX | Tienda Oficial</title>
+    <meta
+      name="description"
+      content="Tienda oficial de ÓNIX: remeras, buzos, jeans y camperas para hombre, mujer, niños y en calce unisex. Comprá online con talles y stock al día."
+    />
+    <meta name="theme-color" content="#15161a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#edeef0" media="(prefers-color-scheme: light)" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ph1j/d2hcROyn/giqhO13XPehcUqLlY1zseCAk5S+OM=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' http://localhost:* https:; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+
+    <!-- Vista previa al compartir. Cambiar https://onix.example por el dominio real al publicar. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ÓNIX" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:title" content="ÓNIX | Tienda Oficial" />
+    <meta
+      property="og:description"
+      content="Remeras, buzos, jeans y camperas para usar todos los días. Hombre, mujer, niños y unisex."
+    />
+    <meta property="og:image" content="https://onix.example/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ÓNIX, tienda de ropa" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Aplica el tema guardado antes de pintar: evita el destello claro/oscuro. -->
+    <script>
+      try {
+        var t = localStorage.getItem("theme:v1");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.classList.add(t);
+      } catch (e) {}
+    </script>
   </head>
   <body>
+    <noscript>ÓNIX necesita JavaScript para mostrar la tienda.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

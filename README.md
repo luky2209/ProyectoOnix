@@ -42,7 +42,18 @@ ProyectoPaginaWeb/
 - [x] Catálogo: productos, variantes, imágenes, búsqueda y filtros (Fase 2)
 - [x] Carrito, cupones y checkout simulado con IVA detallado (Fase 3)
 - [x] Panel de administración (productos, cupones, pedidos, usuarios), reseñas moderadas, contacto y auditoría (Fase 4)
-- [ ] Hardening de seguridad, tests y guía de despliegue (Fase 5)
+- [x] Hardening de seguridad, tests y guía de despliegue (Fase 5)
+  - [x] Captcha Turnstile real en registro, login y contacto (modo degradado sin claves)
+  - [x] Backups de PostgreSQL (script + doc de restauración + Task Scheduler)
+  - [x] Dependencias vulnerables: `dotnet list package --vulnerable` (0) y `npm audit` (0)
+  - [x] Guía de despliegue (`docs/DESPLIEGUE.md`)
+  - [x] Puntitos de notificación en panel admin (pedidos/mensajes/reseñas)
+
+## Legal y cumplimiento
+
+- Paginas legales publicas: terminos y condiciones, privacidad, cookies, terminos de compra, boton de arrepentimiento, atencion y reclamos.
+- Banner de cookies y `robots.txt` con bloqueo de indexacion en staging (`VITE_NOINDEX=true`).
+- Aceptacion de terminos en registro y checkout.
 
 ## Cómo levantarlo en local
 

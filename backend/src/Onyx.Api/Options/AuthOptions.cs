@@ -15,6 +15,5 @@ public class AuthOptions
 
     public int EmailVerificationTokenExpirationMinutes { get; set; } = 60;
 
-    public int PasswordResetTokenExpirationMinutes { get; set; } = 30;
     public int RefreshTokenExpirationDays { get; set; } = 7;
 }

@@ -58,4 +58,12 @@ public class AdminPedidosController : AdminControllerBase
         await AuditarAsync("Pedido.CambiarEstado", "Pedido", id.ToString(), antes.Estado.ToString(), pedido.Estado.ToString(), ct);
         return Ok(pedido);
     }
+
+    [HttpGet("contar-pendientes")]
+    [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ContarPendientes(CancellationToken ct)
+    {
+        var count = await _pedidos.ContarPendientesAsync(ct);
+        return Ok(count);
+    }
 }

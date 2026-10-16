@@ -48,4 +48,12 @@ public class AdminMensajesController : AdminControllerBase
         await _mensajes.EliminarAsync(id, ct);
         return NoContent();
     }
+
+    [HttpGet("contar-no-leidos")]
+    [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ContarNoLeidos(CancellationToken ct)
+    {
+        var count = await _mensajes.ContarNoLeidosAsync(ct);
+        return Ok(count);
+    }
 }

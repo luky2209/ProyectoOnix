@@ -17,7 +17,7 @@ namespace Onyx.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.21")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -27,7 +27,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.Categoria", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -98,7 +97,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.Cupon", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -166,7 +164,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.ImagenProducto", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -205,7 +202,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.MensajeContacto", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -250,7 +246,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.Pago", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -297,7 +292,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.Pedido", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -399,7 +393,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.PedidoItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -458,7 +451,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.Producto", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -526,7 +518,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.ProductoVariante", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -587,7 +578,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -638,7 +628,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.RegistroAuditoria", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -701,7 +690,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.Resena", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -751,7 +739,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Onyx.Domain.Entities.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -807,14 +794,6 @@ namespace Onyx.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("rol");
-
-                    b.Property<string>("TokenRecuperacion")
-                        .HasColumnType("text")
-                        .HasColumnName("token_recuperacion");
-
-                    b.Property<DateTime?>("TokenRecuperacionExpira")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("token_recuperacion_expira");
 
                     b.Property<string>("TokenVerificacionEmail")
                         .HasColumnType("text")

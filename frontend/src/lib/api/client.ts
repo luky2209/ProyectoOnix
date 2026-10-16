@@ -1,5 +1,5 @@
 import { config } from "../config";
-import { getAccessToken, setAccessToken, clearAccessToken } from "./authToken";
+import { getAccessToken, setAccessToken, expireAccessToken } from "./authToken";
 
 // El refresh token rota en cada uso: si dos pedidos de refresco salen a la vez con el
 // mismo token, el servidor rechaza el segundo por reuso y la sesion se cae. Por eso todo
@@ -90,7 +90,8 @@ export async function apiClient<T>(
         return undefined as T;
       }
     } else {
-      clearAccessToken();
+      // La sesion ya no se puede refrescar: notificar a la UI para cerrar sesion.
+      expireAccessToken();
     }
   }
 

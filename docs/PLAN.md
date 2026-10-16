@@ -116,25 +116,25 @@ Documento maestro. Reúne todas las decisiones tomadas con el cliente para la ti
 - [x] Protección **XSS** (escape por defecto de React; sin `dangerouslySetInnerHTML`) y **CSRF** (refresh en cookie `SameSite=Strict` + httpOnly).
 - [x] **Content-Security-Policy** y cabeceras de seguridad (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 - [x] **Rate limiting** (global + específico de auth) y **bloqueo temporal** tras N intentos fallidos de login.
-- [ ] **Captcha** (Turnstile) en registro, login y contacto. *(Modo offline con honeypot ya activo en contacto; falta conectar Turnstile real.)*
+- [x] **Captcha** (Turnstile) en registro, login y contacto. *(Modo offline con honeypot como fallback; claves configuradas en user-secrets / .env.)*
 - [x] **Verificación de email** al registrarse. *(Envío real por SMTP o link en consola; token con expiración.)*
 - [x] Permisos verificados **siempre en el servidor** (nunca confiar en el front). *(Cada controller declara `[Authorize(Roles = ...)]`.)*
 - [x] Subida de imágenes validada (tipo real por magic bytes, tamaño máximo y nombre UUID).
 - [x] **Auditoría** de acciones sensibles (registro, login, refresh, verificación, reuso de token y acciones de administración: productos, cupones, pedidos, usuarios, reseñas, mensajes).
 - [x] Secretos en variables de entorno / user-secrets (nunca en el repo). *(La app no arranca sin `Jwt:SecretKey` de 32+ caracteres.)*
 - [x] HTTPS/HSTS en producción; sin stack traces expuestos.
-- [ ] Backups de la base de datos.
-- [ ] Dependencias al día (`dotnet list package --vulnerable`, `npm audit`).
+- [x] Backups de la base de datos (script `scripts/backup-db.ps1` + `docs/RESTAURACION_DB.md`).
+- [x] Dependencias al día (`dotnet list package --vulnerable` = 0, `npm audit` = 0).
 
 ---
 
 ## 8. Fases de implementación
 
-1. **Base y seguridad:** repositorio, base de datos + migraciones, entidades, autenticación con roles, captcha, verificación de email. *(Completada salvo captcha real.)*
+1. **Base y seguridad:** repositorio, base de datos + migraciones, entidades, autenticación con roles, captcha, verificación de email. *(Completada.)*
 2. **Catálogo:** productos, variantes, imágenes, búsqueda y filtros. *(Completada.)*
 3. **Carrito y compra:** carrito, cupones, descuentos, checkout simulado, pedidos. *(Completada.)*
 4. **Administración:** panel admin completo, reseñas, contacto, auditoría. *(Completada.)*
-5. **Cierre:** hardening de seguridad, tests, documentación y guía de despliegue. *(Pendiente.)*
+5. **Cierre:** hardening de seguridad, tests, documentación y guía de despliegue. *(Completada: Captcha Turnstile real con fallback honeypot, backups de PostgreSQL, dependencias sin vulnerabilidades, guía de despliegue y puntitos de notificación en el panel admin.)*
 
 ---
 

@@ -12,6 +12,7 @@ public interface IAdminPedidosService
     Task<IReadOnlyList<PedidoAdminDto>> ListarAsync(EstadoPedido? estado, CancellationToken ct);
     Task<PedidoAdminDto?> ObtenerAsync(Guid id, CancellationToken ct);
     Task<PedidoAdminDto> CambiarEstadoAsync(Guid id, EstadoPedido estado, CancellationToken ct);
+    Task<int> ContarPendientesAsync(CancellationToken ct);
 }
 
 public sealed class AdminPedidosService : IAdminPedidosService
@@ -101,4 +102,12 @@ public sealed class AdminPedidosService : IAdminPedidosService
         EstadosPermitidos: Enum.GetValues<EstadoPedido>()
             .Where(e => Pedido.EsTransicionValida(p.Estado, e))
             .ToList());
+
+    public async Task<int> ContarPendientesAsync(CancellationToken ct)
+    {
+        return await _db.Pedidos
+            .AsNoTracking()
+            .Where(p => p.Estado == EstadoPedido.Pendiente)
+            .CountAsync(ct);
+    }
 }

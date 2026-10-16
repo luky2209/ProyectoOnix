@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Onyx.Api.DTOs.Catalogo;
 using Onyx.Api.DTOs.Resenas;
 using Onyx.Api.Services;
@@ -21,6 +22,7 @@ public class ResenasController : ControllerBase
 
     [HttpPost]
     [Authorize]
+    [EnableRateLimiting("Resenas")]
     [ProducesResponseType(typeof(ResenaDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]

@@ -14,5 +14,9 @@ public class LoginRequestValidator : AbstractValidator<LoginRequest>
 
         RuleFor(x => x.Password)
             .NotEmpty();
+
+        // El token del captcha solo se acota en longitud; su validez la comprueba
+        // TurnstileService contra Cloudflare.
+        RuleFor(x => x.CaptchaToken).MaximumLength(2048);
     }
 }

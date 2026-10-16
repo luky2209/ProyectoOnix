@@ -7,6 +7,8 @@ export type EnviarContactoRequest = {
   mensaje: string;
   /** Honeypot: campo oculto; un humano lo deja vacio. */
   sitioWeb?: string;
+  /** Token de Cloudflare Turnstile (vacio si el captcha esta apagado). */
+  captchaToken?: string;
 };
 
 export async function enviarContacto(request: EnviarContactoRequest) {

@@ -10,6 +10,7 @@ public interface IAdminMensajesService
     Task<IReadOnlyList<MensajeContactoDto>> ListarAsync(bool? leido, CancellationToken ct);
     Task<MensajeContactoDto> MarcarLeidoAsync(Guid id, bool leido, CancellationToken ct);
     Task EliminarAsync(Guid id, CancellationToken ct);
+    Task<int> ContarNoLeidosAsync(CancellationToken ct);
 }
 
 public sealed class AdminMensajesService : IAdminMensajesService
@@ -50,5 +51,13 @@ public sealed class AdminMensajesService : IAdminMensajesService
             ?? throw new NoEncontradoException("Mensaje no encontrado");
         _db.MensajesContacto.Remove(m);
         await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<int> ContarNoLeidosAsync(CancellationToken ct)
+    {
+        return await _db.MensajesContacto
+            .AsNoTracking()
+            .Where(m => !m.Leido)
+            .CountAsync(ct);
     }
 }

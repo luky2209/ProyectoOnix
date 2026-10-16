@@ -1,16 +1,47 @@
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
+import { cn } from "../../lib/utils";
 
-export function ThemeToggle() {
+type Props = {
+  /** "icono": boton redondo del header. "fila": opcion con texto (menu movil). */
+  variante?: "icono" | "fila";
+  className?: string;
+};
+
+export function ThemeToggle({ variante = "icono", className }: Props) {
   const { theme, toggleTheme } = useTheme();
+  const oscuro = theme === "dark";
+  const Icono = oscuro ? Sun : Moon;
+  const accion = oscuro ? "Usar tema claro" : "Usar tema oscuro";
+
+  if (variante === "fila") {
+    return (
+      <button
+        type="button"
+        onClick={toggleTheme}
+        className={cn(
+          "flex min-h-12 w-full items-center justify-between rounded-xl px-1 text-base text-text-primary",
+          className
+        )}
+      >
+        <span>{accion}</span>
+        <Icono className="size-5 text-text-secondary" aria-hidden="true" />
+      </button>
+    );
+  }
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      className="inline-flex items-center justify-center rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary transition-colors hover:bg-bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      aria-label="Cambiar tema"
+      aria-label={accion}
+      title={accion}
+      className={cn(
+        "inline-flex size-11 items-center justify-center rounded-full text-text-primary transition-colors hover:bg-bg-secondary",
+        className
+      )}
     >
-      {theme === "dark" ? "Modo claro" : "Modo oscuro"}
+      <Icono className="size-5" aria-hidden="true" />
     </button>
   );
 }

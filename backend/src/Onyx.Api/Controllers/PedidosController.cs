@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Onyx.Api.DTOs.Pedidos;
 using Onyx.Api.Services;
 using System.Security.Claims;
@@ -32,6 +33,7 @@ public class PedidosController : ControllerBase
 
     [HttpPost("calcular")]
     [AllowAnonymous]
+    [EnableRateLimiting("Calculo")]
     [ProducesResponseType(typeof(ResumenPedidoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Calcular([FromBody] CalcularPedidoRequest request, CancellationToken cancellationToken)
@@ -42,6 +44,7 @@ public class PedidosController : ControllerBase
 
     [HttpPost]
     [Authorize]
+    [EnableRateLimiting("Pedidos")]
     [ProducesResponseType(typeof(PedidoResumenDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]

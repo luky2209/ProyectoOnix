@@ -15,3 +15,11 @@ export function formatearFecha(valor: string): string {
   const fecha = new Date(valor);
   return Number.isNaN(fecha.getTime()) ? "" : fecha.toLocaleDateString("es-AR");
 }
+
+/**
+ * Nombre visible de categoria o genero. En la base se guardan en ASCII ("Ninos")
+ * por convencion del proyecto; en pantalla se muestran con tilde.
+ */
+export function nombreVisible(valor: string): string {
+  return valor === "Ninos" ? "Niños" : valor;
+}

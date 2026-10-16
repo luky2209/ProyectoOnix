@@ -156,6 +156,13 @@ export type RegistroAuditoriaDto = {
   fecha: string;
 };
 
+// ---------- Notificaciones ----------
+export type NotificacionesAdminDto = {
+  pedidosPendientes: number;
+  mensajesNoLeidos: number;
+  resenasPendientes: number;
+};
+
 const BASE = "/api/admin";
 
 // ---------- Productos ----------
@@ -238,6 +245,9 @@ export const listarAuditoria = (filtros: { accion?: string; entidad?: string; li
   params.set("limite", String(filtros.limite ?? 100));
   return apiClient<RegistroAuditoriaDto[]>(`${BASE}/auditoria?${params.toString()}`);
 };
+
+export const obtenerNotificacionesAdmin = () =>
+  apiClient<NotificacionesAdminDto>(`${BASE}/notificaciones`);
 
 // ---------- Subida de imagenes ----------
 export const subirImagen = async (archivo: File): Promise<{ url: string }> => {
