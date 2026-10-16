@@ -3,6 +3,32 @@ import { listarAuditoria, type RegistroAuditoriaDto } from "../../lib/api/admin"
 import { formatearFecha } from "../../lib/format";
 import { CabeceraSeccion, Cargando, Alerta, Boton, inputClass } from "./comun";
 
+// Acciones tecnicas (guardadas en la base) traducidas a un lenguaje mas claro.
+const ACCIONES_LEGIBLES: Record<string, string> = {
+  "Cupon.Actualizar": "Actualizo un cupon",
+  "Cupon.Crear": "Creo un cupon",
+  "Cupon.Eliminar": "Elimino un cupon",
+  "Email.Verificado": "Verifico un email",
+  "Login.Bloqueado": "Bloqueo de cuenta por intentos fallidos",
+  "Login.Exitoso": "Ingreso exitoso",
+  "Login.Fallido": "Intento de ingreso fallido",
+  "Logout": "Cierre de sesion",
+  "Pedido.CambiarEstado": "Cambio el estado de un pedido",
+  "Producto.Actualizar": "Actualizo un producto",
+  "Producto.Crear": "Creo un producto",
+  "Producto.Eliminar": "Elimino un producto",
+  "RefreshToken.Reuso": "Detecto reuso de token (posible robo de sesion)",
+  "RefreshToken.Rotado": "Renovo la sesion",
+  "Resena.Eliminar": "Elimino una resena",
+  "Resena.Moderar": "Moderó una resena",
+  "Usuario.CambiarRol": "Cambio el rol o estado de un usuario",
+  "Usuario.Registrar": "Registro de un usuario nuevo",
+};
+
+function etiquetaAccion(accion: string): string {
+  return ACCIONES_LEGIBLES[accion] ?? accion.replace(/\./g, " ");
+}
+
 export function AdminAuditoria() {
   const [registros, setRegistros] = useState<RegistroAuditoriaDto[]>([]);
   const [accion, setAccion] = useState("");
@@ -73,7 +99,7 @@ export function AdminAuditoria() {
                 <tr key={r.id} className="align-top">
                   <td className="px-3 py-2 whitespace-nowrap text-text-secondary">{formatearFecha(r.fecha)}</td>
                   <td className="px-3 py-2 text-text-secondary">{r.usuarioEmail ?? "anonimo"}</td>
-                  <td className="px-3 py-2 font-medium text-text-primary">{r.accion}</td>
+                  <td className="px-3 py-2 font-medium text-text-primary" title={r.accion}>{etiquetaAccion(r.accion)}</td>
                   <td className="px-3 py-2 text-text-secondary">
                     {r.entidad ?? "-"}
                     {r.entidadId ? <span className="block text-xs">{r.entidadId}</span> : null}

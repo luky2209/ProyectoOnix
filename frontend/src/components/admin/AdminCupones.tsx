@@ -247,13 +247,17 @@ function FormCupon({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="cupon-codigo" className={etiquetaClass}>Codigo</label>
+          <label htmlFor="cupon-codigo" className={etiquetaClass}>Codigo del cupon (nombre)</label>
           <input id="cupon-codigo"
             required
             className={`${inputClass} uppercase`}
             value={form.codigo}
             onChange={(e) => set("codigo", e.target.value.toUpperCase())}
           />
+          <p className="mt-1 text-xs text-text-secondary">
+            Ej.: ONIX10. Es el texto que el cliente ingresa al checkout. Puedes usar el boton
+            "Generar" para crearlo automaticamente.
+          </p>
         </div>
         <div>
           <label htmlFor="cupon-tipo" className={etiquetaClass}>Tipo</label>
@@ -263,7 +267,7 @@ function FormCupon({
           </select>
         </div>
         <div>
-          <label htmlFor="cupon-valor" className={etiquetaClass}>{form.tipo === "Porcentaje" ? "Valor (%)" : "Valor ($)"}</label>
+          <label htmlFor="cupon-valor" className={etiquetaClass}>{form.tipo === "Porcentaje" ? "Porcentaje de descuento (%)" : "Valor de descuento ($)"}</label>
           <input id="cupon-valor"
             required
             type="number"

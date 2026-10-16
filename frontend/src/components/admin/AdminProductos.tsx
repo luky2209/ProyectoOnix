@@ -342,7 +342,8 @@ function FormProducto({
           <label htmlFor="prod-slug-url" className={etiquetaClass}>Direccion web (URL)</label>
           <input id="prod-slug-url" required className={inputClass} value={form.slug} onChange={(e) => set("slug", e.target.value)} />
           <p className="mt-1 text-xs text-text-secondary">
-            Se completa automaticamente a partir del nombre. Solo cambiala si necesitas una direccion distinta.
+            Opcional: se completa automaticamente a partir del nombre. Solo cambiala si
+            necesitas una direccion distinta.
           </p>
         </div>
         <div>
@@ -421,59 +422,67 @@ function FormProducto({
             Agregar variante
           </Boton>
         </div>
+        <div className="hidden sm:grid sm:grid-cols-12 gap-3 px-1 pb-1 text-xs text-text-secondary">
+          <span className="sm:col-span-2">Talle</span>
+          <span className="sm:col-span-2">Color</span>
+          <span className="sm:col-span-3">Codigo (opc.)</span>
+          <span className="sm:col-span-2">Precio (opc.)</span>
+          <span className="sm:col-span-2">Stock</span>
+          <span className="sm:col-span-1">Activo</span>
+        </div>
         <div className="space-y-3">
           {form.variantes.map((v, idx) => (
             <div key={idx} className="grid gap-3 sm:grid-cols-12">
-              <label htmlFor={`var-${idx}-talle`} className="sr-only">
+              <label htmlFor={`var-${idx}-talle`} className="block text-xs text-text-secondary sm:sr-only">
                 Talle de la variante {idx + 1}
               </label>
               <input
                 id={`var-${idx}-talle`}
-                placeholder="Talle"
+                placeholder=""
                 className={`${inputClass} sm:col-span-2`}
                 value={v.talle}
                 onChange={(e) => actualizarVariante(idx, { talle: e.target.value })}
               />
-              <label htmlFor={`var-${idx}-color`} className="sr-only">
+              <label htmlFor={`var-${idx}-color`} className="block text-xs text-text-secondary sm:sr-only">
                 Color de la variante {idx + 1}
               </label>
               <input
                 id={`var-${idx}-color`}
-                placeholder="Color"
+                placeholder=""
                 className={`${inputClass} sm:col-span-2`}
                 value={v.color}
                 onChange={(e) => actualizarVariante(idx, { color: e.target.value })}
               />
-              <label htmlFor={`var-${idx}-sku`} className="sr-only">
+              <label htmlFor={`var-${idx}-sku`} className="block text-xs text-text-secondary sm:sr-only">
                 Codigo interno de la variante {idx + 1} (opcional)
               </label>
               <input
                 id={`var-${idx}-sku`}
-                placeholder="Codigo (opc.)"
+                placeholder=""
                 className={`${inputClass} sm:col-span-3`}
                 value={v.sku}
                 onChange={(e) => actualizarVariante(idx, { sku: e.target.value })}
               />
-              <label htmlFor={`var-${idx}-precio`} className="sr-only">
+              <label htmlFor={`var-${idx}-precio`} className="block text-xs text-text-secondary sm:sr-only">
                 Precio propio (opcional) de la variante {idx + 1}
               </label>
               <input
                 id={`var-${idx}-precio`}
                 type="number"
                 min="0"
-                placeholder="Precio (opc.)"
+                placeholder=""
                 className={`${inputClass} sm:col-span-2`}
                 value={v.precioOverride}
                 onChange={(e) => actualizarVariante(idx, { precioOverride: e.target.value })}
               />
-              <label htmlFor={`var-${idx}-stock`} className="sr-only">
+              <label htmlFor={`var-${idx}-stock`} className="block text-xs text-text-secondary sm:sr-only">
                 Stock de la variante {idx + 1}
               </label>
               <input
                 id={`var-${idx}-stock`}
                 type="number"
                 min="0"
-                placeholder="Stock (cantidad)"
+                placeholder=""
                 className={`${inputClass} sm:col-span-2`}
                 value={v.stock}
                 onChange={(e) => actualizarVariante(idx, { stock: e.target.value })}
@@ -543,7 +552,7 @@ function FormProducto({
               id="prod-subir-imagen"
               type="file"
               accept="image/jpeg,image/png,image/webp,image/avif"
-              className="sr-only"
+              className="block text-xs text-text-secondary sm:sr-only"
               disabled={subiendo}
               onChange={(e) => {
                 const archivo = e.target.files?.[0];
