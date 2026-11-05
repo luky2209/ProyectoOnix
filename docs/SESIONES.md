@@ -9,7 +9,7 @@
 
 ## 2026-11-05 - Fase 5 - Demo pública gratis (Render + Neon, un solo servicio)
 
-**Commits:** (pendiente de commit) `feat(fase5): despliegue demo en un solo servicio con Docker`
+**Commits:** `fb78efa` (despliegue demo), `5786468` (helper de Neon)
 
 ### Qué se hizo
 
