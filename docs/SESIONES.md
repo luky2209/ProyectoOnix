@@ -7,9 +7,39 @@
 
 ---
 
+## 2026-11-05 - Fase 5 - Demo pública gratis (Render + Neon, un solo servicio)
+
+**Commits:** (pendiente de commit) `feat(fase5): despliegue demo en un solo servicio con Docker`
+
+### Qué se hizo
+
+- **Un solo servicio**: `Dockerfile` multi-stage en la raíz (Node 22 compila Vite; .NET 10 publica la API) + `.dockerignore`. Render sirve React, API e imágenes desde el mismo dominio; no hay CORS ni cookies cruzadas.
+- **Arranque en producción**: migraciones y datos de ejemplo solo con `Database__ApplyMigrationsOnStartup=true` y `Database__SeedDemoData=true`. La clave del admin sale de `Seed__AdminPassword` (mínimo 12 caracteres); `Seed__CreateDemoUsers=false` evita crear empleado/cliente con claves conocidas.
+- **Secretos**: se quitó `AddUserSecrets` explícito; en Development los carga `WebApplication.CreateBuilder` y en Production solo mandan las variables de entorno (antes los user-secrets pisaban las env).
+- **Proxy/TLS**: `ForwardedHeaders__TrustProxy=true` confía en un solo salto (IP real para rate limiting); `Security__RedirectToHttps=false` en Render porque el TLS termina en el edge.
+- **SPA + CSP**: si existe `wwwroot/index.html`, las rutas GET sin extensión (`/catalogo`, `/admin`, ...) se resuelven con `index.html`; `/api/*` y `/health` nunca se reescriben. `SecurityHeadersMiddleware` usa CSP estricta para la API y la CSP de React para las rutas HTML.
+- **Frontend**: `VITE_API_BASE_URL` vacía = mismo origen (ya no rompe el build de producción). El script de tema pasó de inline a `public/theme-init.js`, así la CSP usa `script-src 'self'` sin hash (el hash anterior estaba vencido y bloqueaba el tema inicial).
+- **Docs**: `docs/DESPLIEGUE.md` §6-7 reescrito con la ruta Render + Neon; `README.md` con demo online y el atajo `iniciar-dev.bat`.
+
+### Verificación
+
+- `dotnet build` + `dotnet test` OK (45/45).
+- `npm run build` + `npm run lint` OK (solo warnings preexistentes).
+- Prueba local con `ASPNETCORE_ENVIRONMENT=Production` y `frontend/dist` copiado a `wwwroot`: `/health` 200; `/` y `/catalogo` HTML con CSP de React; `/api/productos` JSON con CSP estricta; `/api/no-existe` 404 (no devuelve el HTML); `/theme-init.js` 200.
+- Prueba de siembra en un schema temporal: migraciones aplicadas, 1 usuario admin, 12 productos, login con `Seed__AdminPassword` 200 + cookie `refreshToken`, login con `Admin123!` 401. Schema temporal eliminado.
+
+### Pendiente
+
+- Crear cuentas de Neon y Render, desplegar y agregar la URL real al README.
+- Después del primer deploy: apagar las dos banderas de migración/siembra y redeployar.
+- Opcional: Turnstile real (build arg `VITE_TURNSTILE_SITE_KEY` + secret en Render + dominio en Cloudflare) y SMTP (Brevo) para mails de verificación.
+- Docker no se pudo probar en esta máquina (no está instalado); la imagen la construye Render.
+
+---
+
 ## 2026-10-16 - Homepage: piedra 3D con reflejos de prendas y tarjetas de promociones más grandes
 
-**Commits:** (pendiente de commit)
+**Commits:** `c420a21`
 
 ### Qué se hizo
 

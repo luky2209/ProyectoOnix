@@ -1,0 +1,31 @@
+# Repositorio y documentacion
+.git
+.github
+.agents
+docs
+skills-lock.json
+
+# Artefactos de compilacion
+**/bin
+**/obj
+
+# Frontend
+frontend/node_modules
+frontend/dist
+frontend/.env
+frontend/.env.*
+
+# Configuracion local y secretos
+backend/src/Onyx.Api/appsettings.Development.json
+backend/src/Onyx.Api/appsettings.Local.json
+*.pfx
+*.p12
+
+# Archivos personales o pesados
+*.exe
+*.msi
+*.zip
+*.iso
+Prompts necesarios.txt
+primerPrompt.txt
+captura

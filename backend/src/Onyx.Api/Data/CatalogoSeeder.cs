@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Onyx.Api.Options;
 using Onyx.Api.Services;
 using Onyx.Domain.Entities;
 using Onyx.Domain.Enums;
@@ -7,8 +8,9 @@ using Onyx.Infrastructure.Persistence;
 namespace Onyx.Api.Data;
 
 /// <summary>
-/// Datos de ejemplo para desarrollo local: usuarios demo y productos con variantes
-/// e imagenes. No se ejecuta si ya hay datos cargados, y nunca en produccion.
+/// Datos de ejemplo: usuarios, cupones y productos con variantes e imagenes.
+/// Se ejecuta solo cuando Program lo decide (desarrollo o demo con bandera) y
+/// no duplica filas si la seccion ya tiene datos.
 /// </summary>
 public static class CatalogoSeeder
 {
@@ -20,15 +22,38 @@ public static class CatalogoSeeder
     private static readonly string[] TallesAdulto = { "S", "M", "L", "XL" };
     private static readonly string[] TallesNinos = { "4", "6", "8", "10" };
 
-    public static async Task SeedAsync(OnyxDbContext db, IPasswordHasher hasher, CancellationToken cancellationToken = default)
+    public static async Task SeedAsync(
+        OnyxDbContext db,
+        IPasswordHasher hasher,
+        SeedOptions options,
+        CancellationToken cancellationToken = default)
     {
         if (!await db.Usuarios.AnyAsync(cancellationToken))
         {
-            db.Usuarios.AddRange(
-                CrearUsuario("Admin", "Onix", "admin@onyx.local", hasher.Hash("Admin123!"), RolUsuario.Administrador),
-                CrearUsuario("Empleado", "Onix", "empleado@onyx.local", hasher.Hash("Empleado123!"), RolUsuario.Empleado),
-                CrearUsuario("Cliente", "Demo", "cliente@onyx.local", hasher.Hash("Cliente123!"), RolUsuario.Cliente));
+            if (string.IsNullOrWhiteSpace(options.AdminPassword))
+            {
+                throw new InvalidOperationException(
+                    "Falta la clave del administrador para sembrar la base (Seed:AdminPassword).");
+            }
 
+            var usuarios = new List<Usuario>
+            {
+                CrearUsuario("Admin", "Onix", options.AdminEmail, hasher.Hash(options.AdminPassword), RolUsuario.Administrador)
+            };
+
+            if (options.CreateDemoUsers)
+            {
+                if (string.IsNullOrWhiteSpace(options.EmpleadoPassword) || string.IsNullOrWhiteSpace(options.ClientePassword))
+                {
+                    throw new InvalidOperationException(
+                        "Seed:CreateDemoUsers requiere Seed:EmpleadoPassword y Seed:ClientePassword.");
+                }
+
+                usuarios.Add(CrearUsuario("Empleado", "Onix", options.EmpleadoEmail, hasher.Hash(options.EmpleadoPassword), RolUsuario.Empleado));
+                usuarios.Add(CrearUsuario("Cliente", "Demo", options.ClienteEmail, hasher.Hash(options.ClientePassword), RolUsuario.Cliente));
+            }
+
+            db.Usuarios.AddRange(usuarios);
             await db.SaveChangesAsync(cancellationToken);
         }
 

@@ -55,7 +55,19 @@ ProyectoPaginaWeb/
 - Banner de cookies y `robots.txt` con bloqueo de indexacion en staging (`VITE_NOINDEX=true`).
 - Aceptacion de terminos en registro y checkout.
 
+## Demo online
+
+La demo pública se despliega en **Render** (un solo servicio Docker que sirve React + API + imágenes) con **Neon** como PostgreSQL. Guía paso a paso en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) §7.
+
+- **URL:** se agrega acá cuando el servicio esté creado.
+- **Admin:** `admin@onyx.local` + la clave definida en `Seed__AdminPassword` al desplegar.
+- **Nota:** el plan gratis de Render duerme el servicio por inactividad; el primer acceso puede tardar 30–60 s.
+
 ## Cómo levantarlo en local
+
+**La forma más fácil (Windows):** hacer doble clic en `iniciar-dev.bat` (en la raíz del repo). Levanta la API y el frontend, espera a que responda `/health` y abre `http://localhost:5173`. Para cerrar, cerrar las dos ventanas de consola.
+
+Si preferís hacerlo a mano:
 
 1. **Base de datos:** tener PostgreSQL 17 corriendo (base `onyx_db`). La cadena de conexión
    vive en user-secrets del proyecto `Onyx.Api` (clave `ConnectionStrings:Onyx`).

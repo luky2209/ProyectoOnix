@@ -15,7 +15,8 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Configuration.AddUserSecrets<Program>(optional: true);
+// En Development, WebApplication.CreateBuilder ya carga los user-secrets.
+// No se agregan a mano: en produccion solo deben mandar las variables de entorno.
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
@@ -143,12 +144,25 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    var conocidos = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? Array.Empty<string>();
-    foreach (var ip in conocidos)
+
+    if (builder.Configuration.GetValue<bool>("ForwardedHeaders:TrustProxy"))
     {
-        if (System.Net.IPAddress.TryParse(ip, out var direccion))
+        // En PaaS (Render/Railway) la app solo recibe trafico del proxy de la
+        // plataforma. Se confia en un unico salto para obtener la IP real y el
+        // esquema original sin permitir que un cliente falsifique la cabecera.
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        options.ForwardLimit = 1;
+    }
+    else
+    {
+        var conocidos = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? Array.Empty<string>();
+        foreach (var ip in conocidos)
         {
-            options.KnownProxies.Add(direccion);
+            if (System.Net.IPAddress.TryParse(ip, out var direccion))
+            {
+                options.KnownProxies.Add(direccion);
+            }
         }
     }
 });
@@ -228,30 +242,94 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-// En desarrollo: aplica migraciones pendientes y carga datos de ejemplo.
-if (app.Environment.IsDevelopment())
+// Migraciones y datos iniciales. En desarrollo se hace siempre; en produccion
+// solo cuando la plataforma lo pide explicitamente (Database__ApplyMigrationsOnStartup
+// y Database__SeedDemoData). Asi un deploy normal nunca toca una base existente.
+var aplicarMigraciones = app.Environment.IsDevelopment()
+    || builder.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
+var sembrarDatos = app.Environment.IsDevelopment()
+    || builder.Configuration.GetValue<bool>("Database:SeedDemoData");
+
+if (aplicarMigraciones || sembrarDatos)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<OnyxDbContext>();
-    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-    await db.Database.MigrateAsync();
-    await Onyx.Api.Data.CatalogoSeeder.SeedAsync(db, hasher);
+
+    if (aplicarMigraciones)
+    {
+        await db.Database.MigrateAsync();
+    }
+
+    if (sembrarDatos)
+    {
+        var seedOptions = builder.Configuration.GetSection(SeedOptions.SectionName).Get<SeedOptions>()
+            ?? new SeedOptions();
+
+        if (app.Environment.IsDevelopment())
+        {
+            // Claves demo solo para la maquina local.
+            seedOptions.CreateDemoUsers = true;
+            seedOptions.AdminPassword = string.IsNullOrWhiteSpace(seedOptions.AdminPassword) ? "Admin123!" : seedOptions.AdminPassword;
+            seedOptions.EmpleadoPassword = string.IsNullOrWhiteSpace(seedOptions.EmpleadoPassword) ? "Empleado123!" : seedOptions.EmpleadoPassword;
+            seedOptions.ClientePassword = string.IsNullOrWhiteSpace(seedOptions.ClientePassword) ? "Cliente123!" : seedOptions.ClientePassword;
+        }
+        else if (string.IsNullOrWhiteSpace(seedOptions.AdminPassword) || seedOptions.AdminPassword.Length < 12)
+        {
+            throw new InvalidOperationException(
+                "Para sembrar datos en produccion configura 'Seed:AdminPassword' con al menos 12 caracteres.");
+        }
+
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+        await Onyx.Api.Data.CatalogoSeeder.SeedAsync(db, hasher, seedOptions);
+    }
 }
 
 app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+var redirigirHttps = builder.Configuration.GetValue("Security:RedirectToHttps", true);
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+
+    // En PaaS el TLS termina en el proxy de la plataforma; si el proxy ya
+    // reenvia X-Forwarded-Proto=https, este redirect no hace nada. Se puede
+    // apagar con Security__RedirectToHttps=false para health checks internos.
+    if (redirigirHttps)
+    {
+        app.UseHttpsRedirection();
+    }
+}
+
+// Si el frontend compilado esta en wwwroot (imagen Docker), las rutas del
+// navegador (/catalogo, /admin, ...) se resuelven con index.html. Las rutas
+// /api y /health nunca se reescriben.
+var indexHtml = Path.Combine(
+    app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"),
+    "index.html");
+if (File.Exists(indexHtml))
+{
+    app.Use(async (context, next) =>
+    {
+        if ((HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+            && !context.Request.Path.StartsWithSegments("/api")
+            && !context.Request.Path.StartsWithSegments("/health")
+            && !Path.HasExtension(context.Request.Path.Value))
+        {
+            context.Request.Path = "/index.html";
+        }
+
+        await next();
+    });
+}
+
 app.UseStaticFiles();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-}
-else
-{
-    app.UseHsts();
-    app.UseHttpsRedirection();
 }
 
 app.UseCors("Frontend");

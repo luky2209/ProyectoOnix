@@ -1,12 +1,23 @@
 namespace Onyx.Api.Middleware;
 
 /// <summary>
-/// Agrega las cabeceras de seguridad a todas las respuestas de la API.
-/// Son defensas de navegador (clickjacking, sniffing de tipos, fugas de referer)
-/// y complementan a HSTS, que se activa solo en produccion.
+/// Agrega las cabeceras de seguridad a todas las respuestas. La API usa una CSP
+/// estricta (solo JSON e imagenes propias); cuando el mismo servicio entrega el
+/// frontend compilado, las rutas HTML necesitan la CSP de la aplicacion React.
 /// </summary>
 public sealed class SecurityHeadersMiddleware
 {
+    private const string ApiCsp =
+        "default-src 'none'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'";
+
+    // Debe coincidir con la meta CSP de frontend/index.html.
+    private const string FrontendCsp =
+        "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; " +
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data: http://localhost:* https:; " +
+        "font-src 'self' data:; connect-src 'self' http://localhost:* https:; " +
+        "frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; " +
+        "base-uri 'self'; form-action 'self';";
+
     private readonly RequestDelegate _next;
 
     public SecurityHeadersMiddleware(RequestDelegate next)
@@ -23,10 +34,11 @@ public sealed class SecurityHeadersMiddleware
         headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
         headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
 
-        // La API solo devuelve JSON e imagenes propias. El frontend se sirve aparte
-        // y define su propia CSP; esta es la red de seguridad del backend.
-        headers["Content-Security-Policy"] =
-            "default-src 'none'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'";
+        var esRutaApi = context.Request.Path.StartsWithSegments("/api")
+            || context.Request.Path.StartsWithSegments("/health")
+            || context.Request.Path.StartsWithSegments("/openapi");
+
+        headers["Content-Security-Policy"] = esRutaApi ? ApiCsp : FrontendCsp;
 
         await _next(context);
     }

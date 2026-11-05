@@ -51,16 +51,23 @@ Documento vivo para llevar la tienda ÓNIX de local a producción. Cubre variabl
 | `Smtp__FromEmail` | Remitente | `noreply@tudominio.com` |
 | `Smtp__FromName` | Nombre remitente | `ÓNIX Tienda` |
 | `Turnstile__SiteKey` | Clave pública Turnstile | `0x4AAAAA...` (pública, no es secreto) |
-| `Turnstile__SecretKey` | Clave secreta Turnstile | `0x4AAAAA...` **(secreto)** |
+| `Turnstile__SecretKey` | Clave secreta Turnstile | `0x4AAAAA...` **(secreto)**. Si se deja vacía, funciona el honeypot. |
+| `Database__ApplyMigrationsOnStartup` | Aplica migraciones al arrancar | `true` **solo en el primer deploy** de una base nueva. |
+| `Database__SeedDemoData` | Carga catálogo/usuarios de ejemplo | `true` **solo en el primer deploy** de una base nueva. |
+| `Seed__AdminPassword` | Clave inicial del administrador | **Obligatoria** si `SeedDemoData=true`; mínimo 12 caracteres. |
+| `Seed__CreateDemoUsers` | Crea empleado/cliente demo | `false` en producción (por defecto). |
+| `ForwardedHeaders__TrustProxy` | Confía en el proxy del PaaS | `true` en Render (un solo salto). |
+| `Security__RedirectToHttps` | Redirige HTTP→HTTPS desde la app | `false` en Render: el TLS lo termina el edge. |
 | `ASPNETCORE_ENVIRONMENT` | Entorno | `Production` |
-| `ASPNETCORE_URLS` | URLs que escucha la app | `http://0.0.0.0:8080` (Render/Railway) o `http://+:80` |
+| `ASPNETCORE_URLS` | URLs que escucha la app | El contenedor respeta `PORT`; por defecto `http://0.0.0.0:10000`. |
 
 ### Frontend (build time → inyectadas en `dist/`)
 
 | Variable | Descripción | Ejemplo |
 |----------|-------------|---------|
-| `VITE_API_BASE_URL` | URL base de la API | `https://api.tudominio.com` |
+| `VITE_API_BASE_URL` | URL base de la API | Vacía o sin definir = **mismo origen** (la API sirve el frontend). Para separar frontend/API, poner la URL completa. |
 | `VITE_TURNSTILE_SITE_KEY` | Clave pública Turnstile | `0x4AAAAA...` |
+| `VITE_NOINDEX` | Evita indexación en buscadores | `true` en la demo pública (muestra el banner de staging). |
 
 > **Nota:** En Vite, las variables `VITE_*` se incrustan en el bundle al hacer `npm run build`. No son secretos.
 
@@ -81,7 +88,7 @@ Documento vivo para llevar la tienda ÓNIX de local a producción. Cubre variabl
 ## 4. HTTPS, HSTS y cabeceras de seguridad
 
 El backend ya incluye `SecurityHeadersMiddleware` con:
-- `Content-Security-Policy` (restrictivo, ajustar `img-src` si usas CDN de imágenes)
+- `Content-Security-Policy`: usa una política **estricta** (`default-src 'none'`) para `/api/*` y `/health`, y la política de la app React para las rutas HTML cuando el mismo servicio entrega el frontend.
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
 - `Referrer-Policy: strict-origin-when-cross-origin`
@@ -89,32 +96,33 @@ El backend ya incluye `SecurityHeadersMiddleware` con:
 
 **En producción (`ASPNETCORE_ENVIRONMENT=Production`):**
 - `app.UseHsts()` → envía `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`
-- `app.UseHttpsRedirection()` → fuerza HTTPS (el PaaS termina TLS en el edge; la app ve HTTP interno, pero el middleware respeta `X-Forwarded-Proto` gracias a `ForwardedHeaders`).
+- `app.UseHttpsRedirection()` → fuerza HTTPS si `Security:RedirectToHttps` es `true` (por defecto). En Render se pone en `false` porque el TLS termina en el edge y los health checks internos usan HTTP.
 
 **Configurar `ForwardedHeaders` para tu proxy:**
 
+En Render/Railway se activa con `ForwardedHeaders__TrustProxy=true`. El código confía en **un solo salto** (`ForwardLimit = 1`), así el rate limiting ve la IP real del cliente y no la del proxy:
+
 ```csharp
-// Program.cs — ajustar KnownProxies/Networks según tu proveedor
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
+// Ya está implementado en Program.cs; se activa con la variable de entorno.
+if (builder.Configuration.GetValue<bool>("ForwardedHeaders:TrustProxy"))
 {
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    // Ejemplo Render/Railway: confía en el proxy interno
-    options.KnownNetworks.Clear();
+    options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
-    // O bien: options.ForwardLimit = 1;
-});
+    options.ForwardLimit = 1;
+}
 ```
 
 ---
 
 ## 5. Migraciones de base de datos en despliegue
 
-**Opción A: Al arrancar la app (actual, simple)**
-```csharp
-// Program.cs — ya está en el bloque if (app.Environment.IsDevelopment())
-// En producción NO se ejecuta automáticamente.
-```
-> Para producción, ejecuta migraciones **una vez** antes de arrancar la app (ver Opción B/C).
+**Opción A: Al arrancar la app (recomendada para la demo)**
+- En **Development** se aplican migraciones y se cargan los datos de ejemplo siempre.
+- En **Production** no se toca la base salvo que se activen explícitamente:
+  - `Database__ApplyMigrationsOnStartup=true` → `db.Database.MigrateAsync()`.
+  - `Database__SeedDemoData=true` → catálogo, cupones y usuarios de ejemplo.
+- Si `SeedDemoData=true` en producción, `Seed__AdminPassword` es obligatoria (mínimo 12 caracteres). La clave demo `Admin123!` **no** se usa nunca en producción.
+- Después del primer deploy conviene poner ambas banderas en `false` para que un reinicio no vuelva a tocar la base.
 
 **Opción B: Comando manual (recomendado para control)**
 ```bash
@@ -135,57 +143,90 @@ dotnet ef database update --project src/Onyx.Infrastructure --startup-project sr
 
 | Componente | Opción recomendada | Free tier / Precio aprox. | Notas |
 |------------|-------------------|---------------------------|-------|
-| **Backend + DB** | **Railway** | $5/mes (incluye DB) | Docker nativo, Postgres gestionado, variables de entorno, deploy desde GitHub. |
-| **Backend + DB** | **Render** | Free tier (web service + PG) | Web service se duerme tras 15 min inactividad; DB 90 días free. Buena DX. |
-| **Backend + DB** | **Fly.io** | Free allowance (3 VMs shared-cpu) | Más control, `fly.toml`, Postgres cluster propio. |
-| **Frontend** | **Vercel** | Free (personal) | Build automático, preview deployments, edge network. |
-| **Frontend** | **Netlify** | Free | Similar a Vercel, forms, functions. |
-| **Frontend** | **Cloudflare Pages** | Free ilimitado | Muy rápido, Workers para edge logic. |
+| **Demo completa** | **Render (Docker) + Neon** | USD 0 | Un solo servicio sirve React + API + imágenes. Neon aporta PostgreSQL gratis. |
+| **Backend + DB** | Railway | $5/mes (incluye DB) | Docker nativo, Postgres gestionado, variables de entorno, deploy desde GitHub. |
+| **Backend + DB** | Render | Free tier | El web service se duerme tras ~15 min sin tráfico; el primer acceso tarda 30–60 s. |
+| **Backend + DB** | Fly.io | Free allowance (3 VMs shared-cpu) | Más control, `fly.toml`, Postgres cluster propio. |
+| **Frontend** | Vercel / Netlify / Cloudflare Pages | Free | Solo si se separa el frontend. Ojo: la cookie de refresh es `SameSite=Strict`, así que un dominio distinto rompe el login. |
 
-**Mi sugerencia para empezar:** Railway (backend+DB) + Vercel (frontend). Un solo repo, dos proyectos vinculados a la misma rama `main`.
+**Para la demo pública elegida:** **Render + Neon con un solo servicio**. El `Dockerfile` de la raíz compila React, lo copia a `wwwroot` y publica la API; el mismo dominio entrega todo. No hay CORS ni cookies cruzadas.
 
 ---
 
-## 7. Pasos de despliegue (Railway + Vercel)
+## 7. Despliegue demo gratis (Render + Neon, un solo servicio)
 
 ### 7.1 Preparar el repo
-1. Asegúrate de que `backend/` y `frontend/` están en la raíz.
-2. `.gitignore` cubre `backend/src/Onyx.Api/appsettings.Development.json`, `frontend/.env`, `backend/src/Onyx.Api/wwwroot/images/productos/*.jpg`, etc.
-3. `frontend/.env.example` committeado con placeholders.
+1. `backend/` y `frontend/` en la raíz del repo.
+2. El `Dockerfile` y `.dockerignore` de la raíz ya hacen el build completo.
+3. `.gitignore` cubre `appsettings.Development.json`, `frontend/.env` y las imágenes subidas por el admin.
+4. Pushear a `main` en GitHub (`luky2209/ProyectoOnix`).
 
-### 7.2 Railway (Backend + PostgreSQL)
-1. Conecta repo en Railway → **New Project** → **Deploy from GitHub repo**.
-2. Selecciona la carpeta `backend/` como root del servicio (Railway detecta `Dockerfile` o `dotnet`).
-3. Añade **PostgreSQL** plugin → Railway crea `DATABASE_URL` automáticamente.
-4. En *Variables*, mapea:
-   - `ConnectionStrings__Onyx` = `{{DATABASE_URL}}` (Railway la inyecta)
-   - `Jwt__SecretKey` = *genera uno nuevo*
-   - `Jwt__Issuer` = `https://<tu-backend>.railway.app`
-   - `Jwt__Audience` = `https://<tu-frontend>.vercel.app`
-   - `Auth__FrontendOrigin` = `https://<tu-frontend>.vercel.app`
-   - `Smtp__*` = tus credenciales SMTP reales
-   - `Turnstile__SiteKey` / `Turnstile__SecretKey` = claves de Cloudflare
-   - `ASPNETCORE_ENVIRONMENT` = `Production`
-   - `ASPNETCORE_URLS` = `http://0.0.0.0:8080`
-5. En *Settings* → *Pre-Deploy Command*: `dotnet ef database update --project src/Onyx.Infrastructure --startup-project src/Onyx.Api`
-6. Deploy → espera a que termine → prueba `https://<tu-backend>.railway.app/health` (o `/api/categorias`).
+### 7.2 Neon (PostgreSQL gratis)
+1. Crear cuenta en <https://neon.com> con GitHub.
+2. **New Project** → nombre `onyx`, región cercana (US East sirve).
+3. En **Connect**, copiar la cadena de conexión. Neon suele dar una URI:
+   `postgresql://usuario:clave@host/onyx?sslmode=require`
+4. Convertirla al formato de Npgsql (el que usa el backend):
+   ```
+   Host=host;Port=5432;Database=onyx;Username=usuario;Password=clave;SSL Mode=Require
+   ```
+   - Usar la conexión **directa**, no la *pooled* (destildar “Pooled connection” en Neon): las migraciones corren mejor sin PgBouncer.
+   - Si la clave tiene caracteres especiales, usar la pestaña **Parameters only** de Neon para copiarlos sin codificar.
+   - Si la conexión falla por el certificado, agregar `Trust Server Certificate=true` al final (solo para la demo).
+5. No hace falta crear tablas: el backend las crea en el primer deploy con las banderas de la sección 5.
 
-### 7.3 Vercel (Frontend)
-1. Importa el mismo repo en Vercel → **Root Directory**: `frontend/`.
-2. Build Command: `npm run build` (detectado solo).
-3. Output Directory: `dist`.
-4. Environment Variables:
-   - `VITE_API_BASE_URL` = `https://<tu-backend>.railway.app`
-   - `VITE_TURNSTILE_SITE_KEY` = clave pública Turnstile
-5. Deploy → Vercel te da `https://<tu-frontend>.vercel.app`.
-6. Vuelve a Railway y actualiza `Auth__FrontendOrigin` con la URL real de Vercel.
-7. En Cloudflare Turnstile, añade el dominio de Vercel a *Allowed Domains*.
+### 7.3 Render (un solo Web Service)
+1. Crear cuenta en <https://render.com> con GitHub.
+2. **New +** → **Web Service** → conectar el repo `ProyectoOnix`.
+3. Configuración:
+   - **Name**: `onyx` (la URL queda `https://onyx.onrender.com`, o el sufijo que asigne Render).
+   - **Language**: `Docker`.
+   - **Branch**: `main`.
+   - **Dockerfile Path**: `./Dockerfile`.
+   - **Instance Type**: `Free`.
+   - **Health Check Path**: `/health`.
+   - Puerto: dejar el de Render (`10000`); el contenedor respeta `PORT`.
+4. **Environment Variables** (mínimas para el primer deploy):
 
-### 7.4 Dominio personalizado (opcional)
-- Vercel: *Settings → Domains* → añade `tudominio.com` + `www`.
-- Railway: *Settings → Domains* → añade `api.tudominio.com`.
-- DNS: `CNAME www → cname.vercel-dns.com`, `CNAME api → <tu-backend>.railway.app`.
-- Actualiza `Auth__FrontendOrigin` y `Jwt__Issuer/Audience` con los dominios finales.
+   | Variable | Valor |
+   |----------|-------|
+   | `ConnectionStrings__Onyx` | Cadena Npgsql de Neon (paso 7.2). |
+   | `Jwt__SecretKey` | Clave aleatoria de 48+ caracteres. **No** reutilizar la local. |
+   | `Auth__FrontendOrigin` | `https://onyx.onrender.com` (la URL real del servicio). |
+   | `Seed__AdminPassword` | Clave fuerte para `admin@onyx.local` (mínimo 12 caracteres). |
+   | `Database__ApplyMigrationsOnStartup` | `true` en el primer deploy. |
+   | `Database__SeedDemoData` | `true` en el primer deploy. |
+   | `Seed__CreateDemoUsers` | `false` (así no se crean empleado/cliente con claves conocidas). |
+   | `ForwardedHeaders__TrustProxy` | `true`. |
+   | `Security__RedirectToHttps` | `false` (Render termina el TLS). |
+   | `Turnstile__SiteKey` / `Turnstile__SecretKey` | **Dejar vacías** en la demo inicial (modo honeypot). Si se pone solo la secreta, el login falla. |
+   | `Smtp__*` | Opcional. Sin SMTP, el link de verificación queda en los logs de Render. |
+
+5. **Create Web Service**. Render construye la imagen (React + .NET) y la arranca.
+6. Cuando termine, abrir `https://<servicio>.onrender.com/health`. Debe responder `OK`.
+7. Entrar a `/ingresar` con `admin@onyx.local` y la clave de `Seed__AdminPassword`.
+8. **Después del primer deploy**, cambiar `Database__ApplyMigrationsOnStartup` y `Database__SeedDemoData` a `false` y redeployar. Así un reinicio no vuelve a tocar la base.
+
+### 7.4 Verificación post-deploy
+- `/` y `/catalogo` cargan la tienda (si se refresca `/catalogo`, no debe dar 404).
+- `/api/productos` devuelve JSON y `/api/no-existe` devuelve 404 (no el HTML).
+- Login de admin, panel `/admin`, carrito y checkout simulado.
+- La cookie `refreshToken` aparece como `HttpOnly; Secure; SameSite=Strict`.
+- `/health` responde 200 y no redirige a HTTPS.
+
+### 7.5 Limitaciones del plan gratis
+- **Cold start**: tras ~15 min sin tráfico, Render duerme el servicio; el primer acceso tarda 30–60 s. UptimeRobot (gratis) puede hacer un ping cada 10 min para mantenerlo despierto.
+- **Imágenes subidas por el admin**: se guardan en el sistema de archivos del contenedor y se pierden al redeployar. El catálogo inicial usa SVGs versionados, así que la demo siempre tiene imágenes.
+- **Mails**: sin SMTP, el link de verificación se imprime en los logs de Render. Para mails reales, crear una cuenta gratis en Brevo y cargar `Smtp__*`.
+- **Turnstile**: para activarlo hace falta cargar la site key en el build del frontend (build arg `VITE_TURNSTILE_SITE_KEY`) y la secret key en Render, además de agregar el dominio en Cloudflare. Mientras tanto queda el honeypot.
+- **Neon free**: se suspende por inactividad y despierta solo; alcanza para la demo.
+
+### 7.6 Alternativa: frontend separado (Railway + Vercel)
+Solo si más adelante se quiere CDN para el frontend. **No** es la ruta de la demo actual: al quedar en otro dominio, la cookie `SameSite=Strict` no se envía y el login se rompe. Para que funcione habría que cambiar la cookie a `SameSite=None; Secure`, habilitar CORS exacto y revisar CSRF. Pasos generales:
+1. Railway: servicio backend con `Dockerfile` propio + PostgreSQL; `Auth__FrontendOrigin` = URL de Vercel.
+2. Vercel: root `frontend/`, `VITE_API_BASE_URL` = URL de Railway.
+3. Agregar el dominio de Vercel en Cloudflare Turnstile.
+4. Dominio propio: `CNAME www → cname.vercel-dns.com` y `CNAME api → <backend>.railway.app`.
 
 ---
 
@@ -208,10 +249,11 @@ dotnet ef database update --project src/Onyx.Infrastructure --startup-project sr
 
 | Qué falla | Acción |
 |-----------|--------|
-| Build frontend roto | `vercel rollback` o redeploy commit anterior. |
-| Migración DB falla | `dotnet ef database update <MigrationAnterior>` en Railway shell. |
-| Config env incorrecta | Edita variables en Railway/Vercel → redeploy automático. |
-| Certificado TLS | PaaS lo gestiona; si usas Cloudflare proxy, modo "Full (strict)". |
+| Build roto (React o .NET) | En Render: **Manual Deploy** del commit anterior, o `git revert` + push. |
+| Migración DB falla | Revisar logs de Render. Con Neon: `dotnet ef database update <MigrationAnterior>` desde local apuntando a la base. |
+| Config env incorrecta | Editar variables en Render → **Manual Deploy** (los cambios de env reinician el servicio). |
+| Login roto tras deploy | Verificar `Auth__FrontendOrigin` (misma URL, sin barra final), que `Seed__AdminPassword` sea la usada y que Turnstile no tenga solo la secret key. |
+| Certificado TLS | Render lo gestiona en el edge; no hace falta configurar nada. |
 
 ---
 
@@ -219,13 +261,13 @@ dotnet ef database update --project src/Onyx.Infrastructure --startup-project sr
 
 | Concepto | Free tier | Pequeño tráfico |
 |----------|-----------|-----------------|
-| Railway (backend + 1GB PG) | 500h/mes gratis → luego $5 | $5–10 |
-| Vercel (frontend) | Gratis ilimitado | Gratis |
-| PostgreSQL gestionado (si no Railway) | Neon/Supabase free | $19–25 |
-| Dominio .com | — | $10–15/año |
-| SMTP (SendGrid/Mailgun) | 100/día gratis | $15–35 |
+| Render Web Service (Docker) | 750 h/mes gratis (duerme por inactividad) | USD 7/mes |
+| Neon PostgreSQL | Free (0.5 GB, se suspende por inactividad) | USD 19/mes |
+| Frontend | Incluido en el mismo servicio | — |
+| Dominio .com | — | USD 10–15/año |
+| SMTP (Brevo) | 300 mails/día gratis | USD 0–15 |
 
-**Total realista para empezar:** **$0–5/mes** + dominio.
+**Total realista para la demo:** **USD 0/mes**. Para producción real: **USD 7–26/mes** + dominio.
 
 ---
 
@@ -276,9 +318,11 @@ git grep -n "Password=\|SecretKey=\|postgresql://" -- "*.json" "*.cs" "*.env" 2>
 
 ### 12.3 Cabeceras y proxies
 
-- `ForwardedHeaders` configurado; en producción declarar los proxies conocidos en
-  `ForwardedHeadersOptions.KnownProxies` para que `RemoteIpAddress` sea el del cliente real.
-- Mantener `SecurityHeadersMiddleware` (CSP, nosniff, X-Frame-Options, etc.) en Production.
+- `ForwardedHeaders` configurado. En Render se activa con `ForwardedHeaders__TrustProxy=true`
+  (`ForwardLimit = 1`) para que `RemoteIpAddress` sea la IP real del cliente y el rate limiting
+  no comparta un solo cupo entre todos.
+- Mantener `SecurityHeadersMiddleware` (CSP por tipo de ruta, nosniff, X-Frame-Options, etc.) en Production.
+- Si se separa el frontend en otro dominio, revisar la cookie `SameSite=Strict` antes de cambiar nada.
 
 ### 12.4 Respaldos y recuperación
 - Programar `scripts/backup-db.ps1` en el Task Scheduler del servidor (ver `docs/RESTAURACION_DB.md`).
