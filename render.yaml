@@ -1,0 +1,43 @@
+# Blueprint de Render para la demo publica de ONIX.
+#
+# Uso: Render -> New + -> Blueprint -> elegir este repositorio. Render lee este
+# archivo y crea el servicio web con casi todas las variables ya cargadas; solo
+# pide dos valores (la cadena de Neon y la clave del administrador).
+#
+# La URL publica del frontend NO se carga a mano: el backend la deduce de
+# RENDER_EXTERNAL_URL (ver PublicOriginResolver). Asi CORS y la cookie de sesion
+# siempre apuntan al dominio real del servicio.
+services:
+  - type: web
+    name: onyx-demo
+    runtime: docker
+    plan: free
+    region: ohio
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      # Neon entrega una URI postgresql://...: se puede pegar tal cual.
+      - key: ConnectionStrings__Onyx
+        sync: false
+      # Render genera una clave aleatoria fuerte y la conserva entre deploys.
+      - key: Jwt__SecretKey
+        generateValue: true
+      - key: Seed__AdminPassword
+        sync: false
+      # Primer arranque: crea las tablas y el catalogo. Despues se apagan (ver
+      # docs/DESPLIEGUE.md) para que un reinicio no toque la base.
+      - key: Database__ApplyMigrationsOnStartup
+        value: "true"
+      - key: Database__SeedDemoData
+        value: "true"
+      # Sin empleado/cliente demo: nadie entra con claves conocidas.
+      - key: Seed__CreateDemoUsers
+        value: "false"
+      - key: ForwardedHeaders__TrustProxy
+        value: "true"
+      # Render termina el TLS en su edge; los health checks internos usan HTTP.
+      - key: Security__RedirectToHttps
+        value: "false"

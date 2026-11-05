@@ -39,11 +39,11 @@ Documento vivo para llevar la tienda ÓNIX de local a producción. Cubre variabl
 
 | Variable | Descripción | Ejemplo / Nota |
 |----------|-------------|----------------|
-| `ConnectionStrings__Onyx` | Cadena de conexión PostgreSQL | `Host=...;Database=onyx_db;Username=...;Password=...;SSL Mode=Require;Trust Server Certificate=true` |
+| `ConnectionStrings__Onyx` | Cadena de conexión PostgreSQL | Acepta el formato Npgsql (`Host=...;Database=...;Username=...;Password=...;SSL Mode=Require`) **o** la URI `postgresql://usuario:clave@host/db?sslmode=require` que entrega Neon, sin convertirla. |
 | `Jwt__SecretKey` | Clave firma JWT (mín. 32 chars) | Generar: `openssl rand -base64 48` |
 | `Jwt__Issuer` | Emisor del token | `https://api.tudominio.com` |
 | `Jwt__Audience` | Audiencia del token | `https://tudominio.com` |
-| `Auth__FrontendOrigin` | Origen del frontend para CORS | `https://tudominio.com` |
+| `Auth__FrontendOrigin` | Origen del frontend | Opcional en Render: si no se carga (o queda en `localhost`), el backend usa `RENDER_EXTERNAL_URL`. Un dominio propio se carga explícito, sin barra final. |
 | `Smtp__Host` | Servidor SMTP (producción) | `smtp.sendgrid.net` / `smtp.mailgun.org` |
 | `Smtp__Port` | Puerto SMTP | `587` |
 | `Smtp__User` | Usuario SMTP | `apikey` (SendGrid) |
@@ -163,50 +163,55 @@ dotnet ef database update --project src/Onyx.Infrastructure --startup-project sr
 
 ### 7.2 Neon (PostgreSQL gratis)
 1. Crear cuenta en <https://neon.com> con GitHub.
-2. **New Project** → nombre `onyx`, región cercana (US East sirve).
-3. En **Connect**, copiar la cadena de conexión. Neon suele dar una URI:
-   `postgresql://usuario:clave@host/onyx?sslmode=require`
-4. Convertirla al formato de Npgsql (el que usa el backend):
-   ```
-   Host=host;Port=5432;Database=onyx;Username=usuario;Password=clave;SSL Mode=Require
-   ```
-   - Usar la conexión **directa**, no la *pooled* (destildar “Pooled connection” en Neon): las migraciones corren mejor sin PgBouncer.
-   - Si la clave tiene caracteres especiales, usar la pestaña **Parameters only** de Neon para copiarlos sin codificar.
-   - Si la conexión falla por el certificado, agregar `Trust Server Certificate=true` al final (solo para la demo).
-   - **Atajo:** copiar la URI de Neon y ejecutar `scripts\neon-a-npgsql.bat`; deja la cadena Npgsql en el portapapeles.
-5. No hace falta crear tablas: el backend las crea en el primer deploy con las banderas de la sección 5.
+2. **New Project** → nombre `onyx`, región cercana (US East / Ohio sirve).
+3. En **Connect**, copiar la cadena de conexión. Neon entrega una URI:
+   `postgresql://usuario:clave@host/neondb?sslmode=require`
+   - Destildar **Connection pooling**: la conexión directa funciona mejor para las
+     migraciones. Si el host incluye `-pooler`, está usando la conexión *pooled*.
+   - El backend acepta esa URI **tal cual**: no hace falta convertirla. (Si se
+     prefiere el formato Npgsql, `scripts\neon-a-npgsql.bat` la convierte y la deja
+     en el portapapeles.)
+4. No hace falta crear tablas: el backend las crea en el primer deploy con las banderas de la sección 5.
 
 ### 7.3 Render (un solo Web Service)
-1. Crear cuenta en <https://render.com> con GitHub.
-2. **New +** → **Web Service** → conectar el repo `ProyectoOnix`.
-3. Configuración:
-   - **Name**: `onyx` (la URL queda `https://onyx.onrender.com`, o el sufijo que asigne Render).
-   - **Language**: `Docker`.
-   - **Branch**: `main`.
-   - **Dockerfile Path**: `./Dockerfile`.
-   - **Instance Type**: `Free`.
-   - **Health Check Path**: `/health`.
-   - Puerto: dejar el de Render (`10000`); el contenedor respeta `PORT`.
-4. **Environment Variables** (mínimas para el primer deploy):
 
-   | Variable | Valor |
-   |----------|-------|
-   | `ConnectionStrings__Onyx` | Cadena Npgsql de Neon (paso 7.2). |
-   | `Jwt__SecretKey` | Clave aleatoria de 48+ caracteres. **No** reutilizar la local. |
-   | `Auth__FrontendOrigin` | `https://onyx.onrender.com` (la URL real del servicio). |
-   | `Seed__AdminPassword` | Clave fuerte para `admin@onyx.local` (mínimo 12 caracteres). |
-   | `Database__ApplyMigrationsOnStartup` | `true` en el primer deploy. |
-   | `Database__SeedDemoData` | `true` en el primer deploy. |
-   | `Seed__CreateDemoUsers` | `false` (así no se crean empleado/cliente con claves conocidas). |
-   | `ForwardedHeaders__TrustProxy` | `true`. |
-   | `Security__RedirectToHttps` | `false` (Render termina el TLS). |
-   | `Turnstile__SiteKey` / `Turnstile__SecretKey` | **Dejar vacías** en la demo inicial (modo honeypot). Si se pone solo la secreta, el login falla. |
-   | `Smtp__*` | Opcional. Sin SMTP, el link de verificación queda en los logs de Render. |
+**Camino recomendado: Blueprint.** El repo incluye `render.yaml`, que describe el
+servicio y sus variables. Render lo lee y crea todo solo, sin cargar variables a mano.
 
-5. **Create Web Service**. Render construye la imagen (React + .NET) y la arranca.
-6. Cuando termine, abrir `https://<servicio>.onrender.com/health`. Debe responder `OK`.
-7. Entrar a `/ingresar` con `admin@onyx.local` y la clave de `Seed__AdminPassword`.
-8. **Después del primer deploy**, cambiar `Database__ApplyMigrationsOnStartup` y `Database__SeedDemoData` a `false` y redeployar. Así un reinicio no vuelve a tocar la base.
+1. Crear cuenta en <https://render.com> con GitHub y autorizar el repo `ProyectoOnix`.
+2. **New +** → **Blueprint** → elegir `ProyectoOnix` → **Connect**.
+3. Render muestra el servicio `onyx-demo` y pide **solo dos valores**:
+   - `ConnectionStrings__Onyx`: pegar la URI de Neon (paso 7.2).
+   - `Seed__AdminPassword`: una clave de al menos 12 caracteres para el admin.
+   El resto (clave JWT, migraciones del primer arranque, proxy, TLS) ya viene definido.
+4. **Apply** / **Create**. Render construye la imagen (React + .NET) y la arranca.
+5. Cuando termine, abrir `https://<servicio>.onrender.com/health`. Debe responder `{"status":"ok"}`.
+6. Entrar a `/ingresar` con `admin@onyx.local` y la clave de `Seed__AdminPassword`.
+7. **Después del primer deploy**, poner `Database__ApplyMigrationsOnStartup` y
+   `Database__SeedDemoData` en `false` dentro de `render.yaml`, y hacer commit + push.
+   Render redeploya solo y un reinicio ya no toca la base.
+
+**Alternativa manual** (si no se usa el Blueprint): **New +** → **Web Service** →
+conectar el repo. Configuración:
+- **Name**: `onyx-demo` · **Language**: `Docker` · **Branch**: `main`
+- **Dockerfile Path**: `./Dockerfile` · **Instance Type**: `Free`
+- **Health Check Path**: `/health` · puerto: el de Render (`10000`; el contenedor respeta `PORT`).
+- **Environment Variables**:
+
+  | Variable | Valor |
+  |----------|-------|
+  | `ConnectionStrings__Onyx` | URI de Neon o cadena Npgsql (paso 7.2). |
+  | `Jwt__SecretKey` | Clave aleatoria de 48+ caracteres. **No** reutilizar la local. |
+  | `Seed__AdminPassword` | Clave fuerte para `admin@onyx.local` (mínimo 12 caracteres). |
+  | `Database__ApplyMigrationsOnStartup` | `true` en el primer deploy. |
+  | `Database__SeedDemoData` | `true` en el primer deploy. |
+  | `Seed__CreateDemoUsers` | `false` (así no se crean empleado/cliente con claves conocidas). |
+  | `ForwardedHeaders__TrustProxy` | `true`. |
+  | `Security__RedirectToHttps` | `false` (Render termina el TLS). |
+  | `Auth__FrontendOrigin` | Opcional: si se omite, se usa `RENDER_EXTERNAL_URL`. |
+  | `Turnstile__SiteKey` / `Turnstile__SecretKey` | **Dejar vacías** en la demo inicial (modo honeypot). Si se pone solo la secreta, el login falla. |
+  | `Smtp__*` | Opcional. Sin SMTP, el link de verificación queda en los logs de Render. |
+
 
 ### 7.4 Verificación post-deploy
 - `/` y `/catalogo` cargan la tienda (si se refresca `/catalogo`, no debe dar 404).
@@ -253,7 +258,7 @@ Solo si más adelante se quiere CDN para el frontend. **No** es la ruta de la de
 | Build roto (React o .NET) | En Render: **Manual Deploy** del commit anterior, o `git revert` + push. |
 | Migración DB falla | Revisar logs de Render. Con Neon: `dotnet ef database update <MigrationAnterior>` desde local apuntando a la base. |
 | Config env incorrecta | Editar variables en Render → **Manual Deploy** (los cambios de env reinician el servicio). |
-| Login roto tras deploy | Verificar `Auth__FrontendOrigin` (misma URL, sin barra final), que `Seed__AdminPassword` sea la usada y que Turnstile no tenga solo la secret key. |
+| Login roto tras deploy | Verificar que `Seed__AdminPassword` sea la usada y que Turnstile no tenga solo la secret key. `Auth__FrontendOrigin` se deduce de `RENDER_EXTERNAL_URL` salvo que se cargue un dominio propio. |
 | Certificado TLS | Render lo gestiona en el edge; no hace falta configurar nada. |
 
 ---

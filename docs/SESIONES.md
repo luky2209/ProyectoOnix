@@ -7,6 +7,30 @@
 
 ---
 
+## 2026-11-05 - Fase 5 - Deploy sin friccion (Blueprint de Render + URI de Neon)
+
+**Commits:** `99a1518` (Blueprint + URI de Neon)
+
+### Qué se hizo
+
+- **`render.yaml` (Blueprint)**: Render crea el servicio `onyx-demo` (Docker, plan free, health check `/health`) con casi todas las variables ya cargadas. Al dueño solo le pide dos valores: `ConnectionStrings__Onyx` y `Seed__AdminPassword`; la clave JWT la genera Render (`generateValue`).
+- **URI de Neon aceptada tal cual**: `ConnectionStringResolver` detecta `postgresql://...` (Neon/Supabase/Railway) y la convierte a Npgsql en memoria (host, puerto, base, credenciales y `sslmode`). Ya no hace falta pasar por `scripts\neon-a-npgsql.bat` antes de desplegar.
+- **Origen del frontend automatico**: `PublicOriginResolver` usa `RENDER_EXTERNAL_URL` cuando `Auth__FrontendOrigin` falta o apunta a localhost. Un dominio propio cargado a mano sigue teniendo prioridad. Esto elimina el error tipico de copiar mal la URL (rompía CORS y la cookie `SameSite=Strict`).
+- **Docs**: `docs/DESPLIEGUE.md` §2 y §7.2-7.3 reescritos con el camino del Blueprint (y la alternativa manual); `README.md` con la demo en una linea.
+
+### Verificación
+
+- `dotnet build` OK (0 warnings) y `dotnet test` OK (55/55, incluye 10 tests nuevos de los dos resolvers).
+- No se tocó el frontend, así que no aplica `npm run build`/`lint`.
+- `render.yaml` validado contra la especificación de Blueprint de Render (campos `runtime`, `dockerfilePath`, `dockerContext`, `healthCheckPath`, `autoDeployTrigger`, `generateValue`, `sync`).
+
+### Pendiente
+
+- El dueño crea el Blueprint en Render y pasa la URL real para verificar el deploy.
+- Después del primer deploy: `Database__ApplyMigrationsOnStartup` y `Database__SeedDemoData` a `false` en `render.yaml` (commit + push; Render redeploya solo).
+
+---
+
 ## 2026-11-05 - Fase 5 - Demo pública gratis (Render + Neon, un solo servicio)
 
 **Commits:** `fb78efa` (despliegue demo), `5786468` (helper de Neon)

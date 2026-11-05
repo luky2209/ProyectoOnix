@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Onyx.Api.Configuration;
 using Onyx.Api.Middleware;
 using Onyx.Api.Options;
 using Onyx.Api.Services;
@@ -35,9 +36,12 @@ builder.Services.AddControllers(options =>
 
 builder.Services.AddOpenApi();
 
-var connectionString = builder.Configuration.GetConnectionString("Onyx")
+// Acepta el formato Npgsql o la URI postgresql:// que entrega Neon tal cual.
+var connectionString = ConnectionStringResolver.Resolve(
+    builder.Configuration.GetConnectionString("Onyx")
     ?? throw new InvalidOperationException(
-        "Falta la cadena de conexion 'ConnectionStrings:Onyx'. Configurala con user-secrets.");
+        "Falta la cadena de conexion 'ConnectionStrings:Onyx'. En local usa user-secrets; " +
+        "en el hosting configura la variable de entorno ConnectionStrings__Onyx."));
 
 builder.Services.AddDbContext<OnyxDbContext>(options =>
     options.UseNpgsql(connectionString)
@@ -67,8 +71,15 @@ builder.Services.AddOptions<JwtOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+// URL publica del frontend. En Render se deduce de RENDER_EXTERNAL_URL; un valor
+// explicito distinto de localhost (dominio propio) siempre gana.
+var origenFrontend = PublicOriginResolver.Resolve(
+    builder.Configuration[$"{AuthOptions.SectionName}:FrontendOrigin"],
+    Environment.GetEnvironmentVariable("RENDER_EXTERNAL_URL"));
+
 builder.Services.AddOptions<AuthOptions>()
     .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
+    .PostConfigure(options => options.FrontendOrigin = origenFrontend)
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
@@ -123,14 +134,11 @@ builder.Services.AddHsts(options =>
     options.Preload = true;
 });
 
-var authOptions = builder.Configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>()
-    ?? new AuthOptions();
-
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
-        policy.WithOrigins(authOptions.FrontendOrigin)
+        policy.WithOrigins(origenFrontend)
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
