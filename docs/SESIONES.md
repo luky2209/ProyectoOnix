@@ -9,7 +9,7 @@
 
 ## 2026-11-05 - Fase 5 - Deploy sin friccion (Blueprint de Render + URI de Neon)
 
-**Commits:** `99a1518` (Blueprint + URI de Neon)
+**Commits:** `d389313` (Blueprint + URI de Neon)
 
 ### Qué se hizo
 
