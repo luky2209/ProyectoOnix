@@ -6,10 +6,9 @@ import {
   EdgesGeometry,
   Group,
   MeshPhysicalMaterial,
-  PMREMGenerator,
   PointLight,
 } from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { crearEntornoApparel } from "./entornoApparel";
 import { crearGeometriaPiedra, crearTexturaVetas } from "./geometriaPiedra";
 
 /*
@@ -22,9 +21,10 @@ export type TemaPiedra = "light" | "dark";
 /** Iluminacion por tema. La geometria y los materiales no cambian: solo la luz. */
 const LUCES: Record<TemaPiedra, { ambiente: number; clave: number; contorno: number; dorada: number; entorno: number }> = {
   // Oscuro: estudio cinematografico, contorno fuerte para separar la piedra del fondo.
-  dark: { ambiente: 0.12, clave: 2.0, contorno: 2.4, dorada: 1.6, entorno: 0.18 },
+  // "entorno" escala el mapa de reflejos (prendas + paneles) en toda la escena.
+  dark: { ambiente: 0.12, clave: 2.0, contorno: 2.4, dorada: 1.6, entorno: 0.5 },
   // Claro: luz mas pareja y reflejos contenidos, para que la piedra siga siendo negra.
-  light: { ambiente: 0.32, clave: 1.7, contorno: 1.5, dorada: 1.2, entorno: 0.16 },
+  light: { ambiente: 0.32, clave: 1.7, contorno: 1.5, dorada: 1.2, entorno: 0.44 },
 };
 
 type Props = {
@@ -32,9 +32,11 @@ type Props = {
   /** false: un solo cuadro quieto (movimiento reducido o fuera de pantalla). */
   animar: boolean;
   onListo?: () => void;
+  /** Avisa si el navegador pierde el contexto WebGL: el padre vuelve a la imagen. */
+  alPerderContexto?: () => void;
 };
 
-export default function EscenaPiedra({ tema, animar, onListo }: Props) {
+export default function EscenaPiedra({ tema, animar, onListo, alPerderContexto }: Props) {
   return (
     <Canvas
       // Fondo transparente: se ve el fondo real del Hero.
@@ -45,6 +47,11 @@ export default function EscenaPiedra({ tema, animar, onListo }: Props) {
       frameloop={animar ? "always" : "demand"}
       onCreated={({ gl }) => {
         gl.setClearColor(0x000000, 0);
+        // Un contexto perdido no se recupera solo: avisamos para volver a la imagen
+        // estatica en vez de dejar el hueco en negro.
+        gl.domElement.addEventListener("webglcontextlost", () => alPerderContexto?.(), {
+          once: true,
+        });
         onListo?.();
       }}
       // La piedra es decorativa: no captura clics ni foco.
@@ -59,7 +66,10 @@ export default function EscenaPiedra({ tema, animar, onListo }: Props) {
   );
 }
 
-/** Reflejos de estudio generados en el navegador (RoomEnvironment): sin HDRI que descargar. */
+/**
+ * Reflejos generados en el navegador: un estudio oscuro con siluetas de prendas
+ * (ver entornoApparel). Sin HDRI que descargar y sin pedidos de red.
+ */
 function Entorno({ intensidad }: { intensidad: number }) {
   // get() lee el estado de R3F al momento: la escena es un objeto de three.js y se
   // configura imperativamente, no es estado de React.
@@ -67,14 +77,18 @@ function Entorno({ intensidad }: { intensidad: number }) {
 
   useEffect(() => {
     const { gl, scene, invalidate } = get();
-    const pmrem = new PMREMGenerator(gl);
-    const entorno = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = entorno;
+    let entorno: ReturnType<typeof crearEntornoApparel> | null = null;
+    try {
+      entorno = crearEntornoApparel(gl);
+      scene.environment = entorno.ambiente;
+    } catch {
+      // Sin mapa de entorno la piedra queda solo con las luces: se ve igual, sin reflejos.
+      entorno = null;
+    }
     invalidate();
     return () => {
       scene.environment = null;
-      entorno.dispose();
-      pmrem.dispose();
+      entorno?.desechar();
     };
   }, [get]);
 
@@ -143,17 +157,18 @@ function Piedra({ animar }: { animar: boolean }) {
     const aristas = new EdgesGeometry(geometria, 24);
     const vetas = crearTexturaVetas();
 
-    // Obsidiana: casi negra, con laca (clearcoat) para reflejos nitidos y vetas
-    // apenas visibles en el color.
+    // Obsidiana: casi negra, con una capa de laca (clearcoat) que refleja el entorno
+    // -prendas y paneles- y deja las vetas apenas visibles en el color.
     const obsidiana = new MeshPhysicalMaterial({
       color: "#ffffff",
       map: vetas,
-      roughness: 0.62,
-      metalness: 0,
-      clearcoat: 0.0,
-      clearcoatRoughness: 0.2,
-      reflectivity: 0.06,
-      envMapIntensity: 0.1,
+      roughness: 0.55,
+      metalness: 0.02,
+      clearcoat: 1,
+      clearcoatRoughness: 0.28,
+      reflectivity: 0.35,
+      // La intensidad efectiva sale de scene.environmentIntensity (ver LUCES).
+      envMapIntensity: 1,
       flatShading: true,
       // Empuja las caras hacia atras en profundidad: las aristas se dibujan limpias encima.
       polygonOffset: true,
@@ -161,13 +176,13 @@ function Piedra({ animar }: { animar: boolean }) {
       polygonOffsetUnits: 1,
     });
 
-    // Oro cepillado: metalico, apenas rugoso, para que no parezca amarillo plano.
+    // Oro cepillado: metalico, apenas rugoso, para que no parezca amarillo plano. El
+    // metal refleja el entorno entero (por eso no necesita mas intensidad que la laca).
     const oro = new MeshPhysicalMaterial({
       color: "#d6ab62",
       metalness: 1,
       roughness: 0.2,
-      // El oro necesita mas reflejo que la obsidiana para leerse como metal.
-      envMapIntensity: 1.8,
+      envMapIntensity: 1,
       clearcoat: 0.4,
       flatShading: true,
       polygonOffset: true,

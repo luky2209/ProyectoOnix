@@ -116,7 +116,12 @@ export function PiedraOnix({ className, animarMovil = false }: Props) {
                 listo ? "opacity-100" : "opacity-0"
               )}
             >
-              <EscenaPiedra tema={theme} animar={visible} onListo={() => setListo(true)} />
+              <EscenaPiedra
+                tema={theme}
+                animar={visible}
+                onListo={() => setListo(true)}
+                alPerderContexto={() => setFallo(true)}
+              />
             </div>
           </Suspense>
         </LimiteError>

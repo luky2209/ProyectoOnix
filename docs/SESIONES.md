@@ -7,6 +7,35 @@
 
 ---
 
+## 2026-10-16 - Homepage: piedra 3D con reflejos de prendas y tarjetas de promociones más grandes
+
+**Commits:** (pendiente de commit)
+
+### Qué se hizo
+
+- **Piedra 3D (`frontend/src/components/piedra/`)**
+  - Nuevo entorno procedural de prendas (`entornoApparel.ts`) para que la piedra refleje telas colgadas en lugar de un HDRI genérico; se genera una sola vez con `PMREMGenerator` y se descarta al desmontar (cero asignaciones por cuadro).
+  - Intensidad del entorno por tema en `LUCES[tema].entorno` (0.5 oscuro / 0.44 claro). En three r186 el knob efectivo es `scene.environmentIntensity`, que pisa el `envMapIntensity` del material.
+  - Si el navegador pierde el contexto WebGL (`webglcontextlost`) se muestra una imagen estática en lugar de una escena rota.
+- **Tarjetas de promociones (`frontend/src/app/HomePage.tsx`)**
+  - Sección más ancha: `max-w-7xl` (1280 px) → `max-w-screen-2xl` (1536 px), mismos márgenes y padding horizontal.
+  - Tarjetas más altas: aspecto 97:43 (2.256:1, el de la foto) → **2:1**. Se descartó 16:9: el recorte lateral dejaba afuera una prenda de la foto de remeras (medido sobre el perfil de bordes de cada imagen).
+  - `object-position` propio por tarjeta: remeras al 25 % (sus prendas van del 5 % al 91 % del ancho de la foto), pantalones y bandolera centradas.
+  - Separación en pantallas grandes: `lg:gap-8`.
+
+### Verificación
+
+- Tamaño de cada tarjeta (ancho × alto): móvil 358×179 (antes 358×159), tablet 224×112 (antes 224×99), 1440 px 437×219 (antes 389×173) y 1920 px 469×235 con la sección topeada en 1536 px.
+- Sin desborde horizontal; la imagen llena su caja sin huecos; proporción exacta 2.000; hover `scale 1.02` sin mover la caja (sin saltos de layout); foco visible de 2 px; `prefers-reduced-motion` respetado; los tres destinos siguen entrando al catálogo filtrado.
+- Playwright a 390 / 768 / 1440 / 1920 px, en tema claro y oscuro. `npm run build` y `npm run lint` OK (mismos avisos previos, ninguno en el código tocado).
+
+### Pendiente
+
+- Commit del trabajo (piedra 3D + tarjetas de promociones).
+- (heredado) El destino `?busqueda=accesorio` no tiene productos en el catálogo: hoy muestra el estado vacío.
+
+---
+
 ## 2026-10-15 - Fase 5 - Cierre (captcha Turnstile real, backups, deps y despliegue)
 
 **Commits:** (pendiente de commit) Trabajo realizado en la sesion final de la Fase 5.
