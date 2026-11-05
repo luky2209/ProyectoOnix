@@ -19,7 +19,7 @@
 - **Proxy/TLS**: `ForwardedHeaders__TrustProxy=true` confía en un solo salto (IP real para rate limiting); `Security__RedirectToHttps=false` en Render porque el TLS termina en el edge.
 - **SPA + CSP**: si existe `wwwroot/index.html`, las rutas GET sin extensión (`/catalogo`, `/admin`, ...) se resuelven con `index.html`; `/api/*` y `/health` nunca se reescriben. `SecurityHeadersMiddleware` usa CSP estricta para la API y la CSP de React para las rutas HTML.
 - **Frontend**: `VITE_API_BASE_URL` vacía = mismo origen (ya no rompe el build de producción). El script de tema pasó de inline a `public/theme-init.js`, así la CSP usa `script-src 'self'` sin hash (el hash anterior estaba vencido y bloqueaba el tema inicial).
-- **Docs**: `docs/DESPLIEGUE.md` §6-7 reescrito con la ruta Render + Neon; `README.md` con demo online y el atajo `iniciar-dev.bat`.
+- **Docs**: `docs/DESPLIEGUE.md` §6-7 reescrito con la ruta Render + Neon; `README.md` con demo online y el atajo `iniciar-dev.bat`; `scripts/neon-a-npgsql.bat` convierte la URI de Neon al formato Npgsql.
 
 ### Verificación
 

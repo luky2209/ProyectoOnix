@@ -173,6 +173,7 @@ dotnet ef database update --project src/Onyx.Infrastructure --startup-project sr
    - Usar la conexión **directa**, no la *pooled* (destildar “Pooled connection” en Neon): las migraciones corren mejor sin PgBouncer.
    - Si la clave tiene caracteres especiales, usar la pestaña **Parameters only** de Neon para copiarlos sin codificar.
    - Si la conexión falla por el certificado, agregar `Trust Server Certificate=true` al final (solo para la demo).
+   - **Atajo:** copiar la URI de Neon y ejecutar `scripts\neon-a-npgsql.bat`; deja la cadena Npgsql en el portapapeles.
 5. No hace falta crear tablas: el backend las crea en el primer deploy con las banderas de la sección 5.
 
 ### 7.3 Render (un solo Web Service)
