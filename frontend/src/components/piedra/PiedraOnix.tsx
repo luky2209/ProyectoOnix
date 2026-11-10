@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useTheme } from "../../hooks/useTheme";
+import { useTheme } from "../../hooks/useThemeHook";
 import { cn } from "../../lib/utils";
 
 /*

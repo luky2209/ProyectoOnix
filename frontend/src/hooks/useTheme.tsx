@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type PropsWithChildren } from "react";
+import { createContext, useEffect, useState, type PropsWithChildren } from "react";
 
 type Theme = "light" | "dark";
 
@@ -7,7 +7,7 @@ type ThemeContextValue = {
   toggleTheme: () => void;
 };
 
-const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
+export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") {
@@ -56,10 +56,4 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   );
 }
 
-export function useTheme() {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error("useTheme debe usarse dentro de ThemeProvider");
-  }
-  return context;
-}
+// useTheme se exporta desde useThemeHook.ts para mantener fast-refresh.
