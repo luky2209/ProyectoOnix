@@ -351,6 +351,21 @@ app.UseRateLimiter();
 app.MapControllers();
 
 // Health check basico para hosting (P-05/P-06 presto a monitoreo).
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/health", async (IServiceProvider sp) =>
+{
+    try
+    {
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OnyxDbContext>();
+        var ok = await db.Database.CanConnectAsync();
+        return ok
+            ? Results.Ok(new { status = "ok", db = "ok" })
+            : Results.Json(new { status = "degraded", db = "unreachable" }, statusCode: 503);
+    }
+    catch
+    {
+        return Results.Json(new { status = "degraded", db = "error" }, statusCode: 503);
+    }
+});
 
 app.Run();
