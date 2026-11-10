@@ -69,3 +69,18 @@ Prompts necesarios.txt
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+
+# ========================
+# Herramientas de IA / entorno local (no son parte del producto)
+# ========================
+.agents/
+
+# ========================
+# Artefactos de build del frontend (se regeneran en CI/deploy)
+# ========================
+frontend/dist/
+
+# ========================
+# Utilidades de captura de desarrollo
+# ========================
+frontend/captura/
