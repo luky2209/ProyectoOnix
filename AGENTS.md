@@ -320,15 +320,8 @@ Una tarea está terminada cuando:
 
 ---
 
-## 12. Skills de IA disponibles
+## 12. Herramientas de IA
 
-Este repo tiene skills instaladas en `.agents/skills/` (para OpenCode y Copilot).
-Usalas cuando correspondan: `tdd`, `code-review`, `diagnosing-bugs`, `domain-modeling`,
-`codebase-design`, `security-and-hardening`, `security-threat-model`, `aspnet-core`,
-`dotnet-webapi`, `csharp-expert`, `csharp-refactoring`, `ef-core`,
-`optimizing-ef-core-queries`, `supabase-postgres-best-practices`, `frontend-design`,
-`vercel-react-best-practices`, `web-design-guidelines`, `webapp-testing`,
-`api-and-interface-design`, `ci-cd-and-automation`, `shipping-and-launch`,
-`observability-and-instrumentation`, `performance-optimization`, entre otras.
-
-Si te falta una capacidad puntual, usá la skill `find-skills` para buscarla e instalarla.
+Las skills de IA (`.agents/` y `skills-lock.json`) no se versionan en este repo: son
+herramientas locales de desarrollo, no parte del producto. Si necesitás una capacidad
+puntual, instalala localmente con tu cliente de IA y no la commitees.
