@@ -3,6 +3,9 @@
 Proyecto full-stack de e-commerce (tienda de ropa) con panel de administración, pensado como
 proyecto de aprendizaje y portafolio, con foco fuerte en **seguridad**.
 
+> **Marca:** el sitio usa la marca **ONIX**. El código usa `Onyx` como namespace de .NET y
+> nombre de solución; es la única diferencia intencional entre marca y código.
+
 ## Stack
 
 | Capa | Tecnología |
@@ -100,3 +103,7 @@ Si preferís hacerlo a mano:
 
 Ver el detalle completo en [`docs/PLAN.md`](docs/PLAN.md). El avance día a día se
 registra en [`docs/SESIONES.md`](docs/SESIONES.md).
+
+## Licencia
+
+MIT. Ver [`LICENSE`](LICENSE).
