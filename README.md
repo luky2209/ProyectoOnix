@@ -60,11 +60,12 @@ ProyectoPaginaWeb/
 
 ## Demo online
 
-La demo pública se despliega en **Render** (un solo servicio Docker que sirve React + API + imágenes) con **Neon** como PostgreSQL. El repo incluye `render.yaml`, así que en Render se crea con **New + → Blueprint** y solo hay que pegar la URI de Neon y la clave del admin. Guía paso a paso en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) §7.
-
-- **URL:** se agrega acá cuando el servicio esté creado.
+- **Demo en vivo:** https://onyx-demo.onrender.com/
 - **Admin:** `admin@onyx.local` + la clave definida en `Seed__AdminPassword` al desplegar.
-- **Nota:** el plan gratis de Render duerme el servicio por inactividad; el primer acceso puede tardar 30–60 s.
+
+La demo corre en **Render** (un solo servicio Docker que sirve React + API + imágenes) con **Neon** como PostgreSQL. Está en plan gratis, así que el primer acceso puede tardar 30–60 s mientras el servicio despierta. Si la demo no carga o responde con errores, puede ser por límites del plan gratuito; en ese caso se puede levantar en local siguiendo la guía de abajo.
+
+Guía de despliegue: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) §7.
 
 ## Cómo levantarlo en local
 
